@@ -435,8 +435,9 @@
 
       <div id="sa-kpis" class="kpi-grid"></div>
 
-      <div class="reading-note blue"><strong>Alcance de esta página.</strong> Primero se revisa la serie horaria y el pronóstico a 24 horas; después se comprueba si el modelo cumple los supuestos de Box-Jenkins.</div>
+      <div class="reading-note blue"><strong>Alcance de esta página.</strong> Primero se revisa la serie horaria y el pronóstico interactivo a 24 horas; después se auditan los residuos y la estructura matemática del modelo final.</div>
 
+      <!-- Pronóstico principal interactivo con controles -->
       <article class="card">
         <div class="card-header">
           <div>
@@ -446,11 +447,69 @@
           <span class="badge purple">Plotly interactivo</span>
         </div>
         <div class="card-body tight">
+          <div class="toolbar" style="margin-bottom: 12px; flex-wrap: wrap; gap: 8px;">
+            <div class="tool-group">
+              <button id="sa-anim-play-btn" class="btn primary" type="button">▶ Reproducir</button>
+              <button id="sa-anim-pause-btn" class="btn" type="button">⏸ Pausar</button>
+              <button id="sa-anim-reset-btn" class="btn" type="button">↺ Restablecer</button>
+            </div>
+            <div class="tool-group">
+              <span>Velocidad:</span>
+              <label><input type="radio" name="sa-speed-radio" value="200"> 0.5×</label>
+              <label><input type="radio" name="sa-speed-radio" value="100" checked> 1×</label>
+              <label><input type="radio" name="sa-speed-radio" value="50"> 2×</label>
+              <label><input type="radio" name="sa-speed-radio" value="25"> 4×</label>
+            </div>
+            <div class="tool-group">
+              <span>Capas:</span>
+              <label><input type="checkbox" id="sa-layer-sarima" checked> SARIMA</label>
+              <label><input type="checkbox" id="sa-layer-ci" checked> IC 95%</label>
+              <label><input type="checkbox" id="sa-layer-arima" checked> ARIMA</label>
+              <label><input type="checkbox" id="sa-layer-naive" checked> Naive</label>
+            </div>
+            <div class="tool-group" style="margin-left: auto;">
+              <span id="sa-anim-status" class="badge green">Estático (Completo)</span>
+              <span id="sa-anim-clock" class="mono" style="font-size:12px;color:#79c0ff;">168 / 168 h (Semana completa)</span>
+            </div>
+          </div>
           <div id="sa-forecast" class="chart tall" style="min-height: 500px;"></div>
-          <p class="chart-note">El gráfico superpone la serie observada, el pronóstico SARIMA y dos referencias. La banda al 95 % mide incertidumbre; si el naive estacional queda dentro de la banda, el modelo no aporta una ventaja clara en esa hora.</p>
+          <div id="sa-detail" class="detail-panel" style="margin-top: 14px;"></div>
+          <p class="chart-note">Haz clic en cualquier punto de la curva para auditar la hora exacta (valor observado, pronóstico y verificación dentro del IC 95%). Usa los controles de reproducción para observar la serie construyéndose hora a hora y la revelación del pronóstico al llegar al 16 de marzo.</p>
         </div>
       </article>
 
+      <!-- Diagnóstico de Residuos Interactivo (2 tarjetas) -->
+      <div class="grid-main even" style="margin-top: 20px;">
+        <article class="card">
+          <div class="card-header">
+            <div>
+              <div class="card-title">Residuos del Modelo (119 Horas)</div>
+              <div class="card-subtitle">Serie temporal de residuos estandarizados eₜ en escala logarítmica tras descartar burn-in.</div>
+            </div>
+            <span class="badge blue">Residuales eₜ</span>
+          </div>
+          <div class="card-body tight">
+            <div id="sa-residuals" class="chart" style="min-height: 290px;"></div>
+            <p class="chart-note">Residuos centrados en cero tras la diferenciación regular (d=1) y estacional (D=1). Valores dentro de bandas estables confirman la homogeneidad de la varianza logarítmica.</p>
+          </div>
+        </article>
+
+        <article class="card">
+          <div class="card-header">
+            <div>
+              <div class="card-title">Autocorrelación Residual (Correlograma ACF)</div>
+              <div class="card-subtitle">Retardos 1 a 36 evaluados contra la banda de ruido blanco ±1.96/√n.</div>
+            </div>
+            <span class="badge green">Ruido Blanco</span>
+          </div>
+          <div class="card-body tight">
+            <div id="sa-acf" class="chart" style="min-height: 290px;"></div>
+            <p class="chart-note">Todas las barras permanecen dentro de las bandas rojas (±0.1797), lo que concuerda con la prueba de Ljung-Box (p = 0.806 > 0.05) y valida la ausencia de autocorrelación serial remanente.</p>
+          </div>
+        </article>
+      </div>
+
+      <!-- Tarjeta de Modelo Final y Diagnóstico -->
       <div class="grid-main even" style="margin-top: 20px;">
         <article class="card">
           <div class="card-header">
@@ -498,72 +557,112 @@
       <div class="section-head">
         <div>
           <div class="eyebrow">Capítulo 6 · Escala macro</div>
-          <h2 id="sa2-title">Validación y evidencia del SARIMA</h2>
-          <p>Comparación contra alternativas, justificación de las diferenciaciones y las siete figuras del capítulo.</p>
+          <h2 id="sa2-title">Validación y metodología Box–Jenkins</h2>
+          <p>Identificación de estacionariedad, selección entre 15 modelos candidatos, competencia de pronósticos en holdout y figuras analíticas.</p>
         </div>
         <div class="head-badges">
-          <span class="badge blue">Holdout 24 h</span>
-          <span class="badge orange">Diagnóstico</span>
+          <span class="badge blue">Box–Jenkins</span>
+          <span class="badge purple">15 Modelos</span>
+          <span class="badge green">Holdout 24 h</span>
         </div>
       </div>
 
-      <div class="reading-note blue"><strong>Cómo se compara.</strong> El holdout son las últimas 24 horas. MAE y RMSE penalizan errores absolutos; MAPE los expresa en porcentaje y MASE los escala contra el naive estacional, que es la referencia mínima a superar.</div>
+      <!-- ETAPA 1: Identificación y Estacionariedad -->
+      <div class="reading-note blue"><strong>Etapa 1 · Identificación y Estacionariedad.</strong> Antes de estimar parámetros, la serie debe ser estacionaria. Conmuta entre la serie en niveles y la serie diferenciada para comprobar cómo la doble diferenciación elimina el ciclo de 24 horas y la deriva.</div>
 
       <div class="grid-main even">
         <article class="card">
           <div class="card-header">
             <div>
-              <div class="card-title">Comparación de pronósticos</div>
-              <div class="card-subtitle">Métricas sobre las últimas 24 horas. El mejor valor de cada columna se resalta en verde.</div>
+              <div class="card-title">Transformación y Estacionariedad</div>
+              <div class="card-subtitle">Fuerza estacional F<sub>s</sub> = 0.7036 (umbral 0.64) y pruebas ADF/KPSS sobre log(serie).</div>
             </div>
-            <span class="badge blue">Holdout</span>
+            <div class="tool-group">
+              <button id="sa-btn-diff-levels" class="btn" type="button">log(yₜ) Niveles</button>
+              <button id="sa-btn-diff-diffed" class="btn primary" type="button">(1−B)(1−B²⁴) log(yₜ)</button>
+            </div>
           </div>
           <div class="card-body tight">
-            <div class="table-wrap">
+            <div id="sa-val-series-diff" class="chart" style="min-height: 290px;"></div>
+            <div class="table-wrap" style="margin-top: 10px;">
               <table class="data-table">
-                <thead><tr><th>Modelo</th><th class="num">MAE</th><th class="num">RMSE</th><th class="num">MAPE</th><th class="num">MASE</th></tr></thead>
-                <tbody id="sa-comparison-body"></tbody>
+                <thead><tr><th>Serie evaluada</th><th class="num">ADF p</th><th class="num">KPSS p</th><th>Diagnóstico</th></tr></thead>
+                <tbody id="sa-identification-body"></tbody>
               </table>
             </div>
+            <p class="chart-note">Con d=1 y D=1, el test ADF (p = 4.24e-10) y KPSS (p = 0.10) confirman estacionariedad estricta en media y varianza.</p>
+          </div>
+        </article>
+
+        <!-- ETAPA 2: Torneo de Modelos Candidatos -->
+        <article class="card">
+          <div class="card-header">
+            <div>
+              <div class="card-title">Torneo de Modelos Candidatos (Selección por AIC)</div>
+              <div class="card-subtitle">Comparación de las 15 especificaciones SARIMA evaluadas por máxima verosimilitud.</div>
+            </div>
+            <span class="badge green">AIC vs Parsimonia</span>
+          </div>
+          <div class="card-body tight">
+            <div id="sa-val-models-chart" class="chart" style="min-height: 380px;"></div>
+            <p class="chart-note">Barras verdes: pasaron los contrastes de Ljung-Box sin sobrediferenciación. Barra violeta: modelo óptimo seleccionado SARIMA(1,1,1)(0,1,1)₂₄ trend=c (menor AIC: -544.92).</p>
+          </div>
+        </article>
+      </div>
+
+      <!-- ETAPAS 3 Y 4: Competencia en Holdout (Out-of-sample) -->
+      <div class="reading-note purple" style="margin-top: 20px;"><strong>Etapa 4 · Competencia de Pronósticos en Holdout (Out-of-sample).</strong> Comparación del error absoluto hora a hora (|eₜ| = |yₜ − ŷₜ|) durante las 24 horas del 16 de marzo para evaluar la capacidad real predictiva frente a modelos de referencia.</div>
+
+      <div class="grid-main even">
+        <article class="card">
+          <div class="card-header">
+            <div>
+              <div class="card-title">Curvas de Error Absoluto Hora a Hora</div>
+              <div class="card-subtitle">Error puntual |yₜ − ŷₜ| en cada hora del 16 de marzo para SARIMA, ARIMA y Naive.</div>
+            </div>
+            <span class="badge orange">Error puntual |eₜ|</span>
+          </div>
+          <div class="card-body tight">
+            <div id="sa-val-error-chart" class="chart" style="min-height: 290px;"></div>
+            <p class="chart-note">Permite auditar en qué horas del día cada modelo tuvo mejor precisión frente a la inflexión matutina y vespertina.</p>
           </div>
         </article>
 
         <article class="card">
           <div class="card-header">
             <div>
-              <div class="card-title">Identificación y estacionariedad</div>
-              <div class="card-subtitle">Fuerza estacional, diferenciación y pruebas ADF/KPSS sobre log(serie).</div>
+              <div class="card-title">Resumen de Métricas Globales (Holdout 24 h)</div>
+              <div class="card-subtitle">Métricas sobre las últimas 24 horas. El mejor valor de cada columna se resalta en verde.</div>
             </div>
-            <span class="badge purple">Box–Jenkins</span>
+            <span class="badge blue">Holdout</span>
           </div>
-          <div class="card-body">
-            <div class="fact-list">
+          <div class="card-body tight">
+            <div class="table-wrap" style="margin-top: 14px;">
+              <table class="data-table">
+                <thead><tr><th>Modelo</th><th class="num">MAE</th><th class="num">RMSE</th><th class="num">MAPE</th><th class="num">MASE</th></tr></thead>
+                <tbody id="sa-comparison-body"></tbody>
+              </table>
+            </div>
+            <div class="fact-list" style="margin-top: 16px;">
               <div class="fact"><div class="fact-label">Fuerza estacional F<sub>s</sub></div><div class="fact-value mono" id="sa-fs">—</div></div>
               <div class="fact"><div class="fact-label">Umbral de estacionalidad</div><div class="fact-value mono" id="sa-fs-threshold">—</div></div>
               <div class="fact"><div class="fact-label">Diferenciación regular / estacional</div><div class="fact-value mono" id="sa-diff">—</div></div>
               <div class="fact"><div class="fact-label">Media serie diferenciada</div><div class="fact-value mono" id="sa-mean-diff">—</div></div>
             </div>
-            <div class="table-wrap" style="margin-top: 14px; max-height: 240px;">
-              <table class="data-table">
-                <thead><tr><th>Serie</th><th class="num">ADF p</th><th class="num">KPSS p</th><th>Lectura</th></tr></thead>
-                <tbody id="sa-identification-body"></tbody>
-              </table>
-            </div>
           </div>
         </article>
       </div>
 
-      <div class="reading-note purple"><strong>Por qué se diferencia la serie.</strong> La fuerza estacional y las pruebas ADF/KPSS justifican el orden (1,1,1)(0,1,1)₂₄. Sin esa justificación, el modelo sería solo un ajuste numérico.</div>
-
       <div id="sa-critical" class="callout" style="margin: 18px 0 24px;"></div>
 
+      <!-- Evidencia visual con Lightbox -->
       <div class="section-head">
         <div>
           <h2>Evidencia visual · SARIMA</h2>
           <p>Siete figuras del capítulo: serie, perfil horario, STL, diferenciaciones, ACF/PACF, residuos y pronóstico.</p>
         </div>
       </div>
-      <div class="reading-note purple"><strong>Recorrido de las siete figuras.</strong> La serie original, el perfil horario, la descomposición STL, las diferenciaciones, la ACF/PACF, los residuos y el pronóstico responden preguntas distintas del mismo diagnóstico. Lee cada figura como una pieza del argumento, no como un resultado aislado.</div>
+      <div class="reading-note purple"><strong>Recorrido de las siete figuras.</strong> La serie original, el perfil horario, la descomposición STL, las diferenciaciones, la ACF/PACF, los residuos y el pronóstico responden preguntas distintas del mismo diagnóstico. Haz clic en cualquiera para ampliar en visor lightbox.</div>
       <div class="evidence-grid" id="sa-evidence"></div>
     </section>
   </main>

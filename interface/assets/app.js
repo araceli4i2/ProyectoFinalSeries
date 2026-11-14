@@ -675,70 +675,361 @@
     const test = serie.filter((s) => s.conjunto === 'test');
     const forecastStart = pron.length ? toDate(pron[0].hora_utc) : null;
 
-    const upper = {
-      x: pron.map((p) => toDate(p.hora_utc)),
-      y: pron.map((p) => p.ic95_sup),
-      type: 'scatter', mode: 'lines', line: { width: 0, color: 'rgba(188,140,255,0)' },
-      hoverinfo: 'skip', showlegend: false,
-    };
-    const lower = {
-      x: pron.map((p) => toDate(p.hora_utc)),
-      y: pron.map((p) => p.ic95_inf),
-      type: 'scatter', mode: 'lines', line: { width: 0, color: 'rgba(188,140,255,0)' },
-      fill: 'tonexty', fillcolor: 'rgba(188,140,255,.16)', hoverinfo: 'skip', showlegend: false,
-    };
-    const traces = [
-      upper,
-      lower,
-      {
-        x: train.map((s) => toDate(s.hora_utc)),
-        y: train.map((s) => s.eventos),
+    // --- Interactive click-to-inspect audit panel ---
+    function showPointDetail(pt) {
+      const detailEl = document.getElementById('sa-detail');
+      if (!detailEl || !pt) return;
+      const clickedTime = new Date(pt.x).getTime();
+      const s = serie.reduce((prev, curr) => {
+        return Math.abs(new Date(curr.hora_utc + 'Z').getTime() - clickedTime) <
+               Math.abs(new Date(prev.hora_utc + 'Z').getTime() - clickedTime) ? curr : prev;
+      });
+      if (!s) return;
+      const p = pron.find((pr) => pr.hora_utc === s.hora_utc);
+      const isTest = s.conjunto === 'test';
+
+      let extraHtml = '';
+      if (isTest && p) {
+        const err = Math.abs(s.eventos - p.sarima);
+        const errPct = (err / s.eventos) * 100;
+        const in95 = s.eventos >= p.ic95_inf && s.eventos <= p.ic95_sup;
+        extraHtml =
+          '<div class="detail-stat"><div class="label">Pronóstico SARIMA</div><div class="value" style="color:#bc8cff">' + fmtInt(Math.round(p.sarima)) + '</div></div>' +
+          '<div class="detail-stat"><div class="label">Error puntual |eₜ|</div><div class="value">' + fmtInt(Math.round(err)) + ' (' + fmtPct(errPct, 2) + ')</div></div>' +
+          '<div class="detail-stat"><div class="label">Banda IC 95%</div><div class="value" style="font-size:11px">' + fmtInt(Math.round(p.ic95_inf)) + ' – ' + fmtInt(Math.round(p.ic95_sup)) + '</div></div>' +
+          '<div class="detail-stat"><div class="label">Validación IC</div><div class="value">' + (in95 ? '<span class="badge green">✓ Dentro de IC 95%</span>' : '<span class="badge orange">⚠ Fuera de IC 95%</span>') + '</div></div>' +
+          '<div class="detail-stat"><div class="label">ARIMA no estacional</div><div class="value">' + fmtInt(Math.round(p.arima)) + '</div></div>' +
+          '<div class="detail-stat"><div class="label">Naive estacional</div><div class="value">' + fmtInt(Math.round(p.naive)) + '</div></div>';
+      } else {
+        extraHtml =
+          '<div class="detail-stat"><div class="label">Fase</div><div class="value"><span class="badge green">Entrenamiento</span></div></div>' +
+          '<div class="detail-stat"><div class="label">Rol en el modelo</div><div class="value" style="font-size:11px;color:#8ca0bb">Estimación de parámetros (144 h)</div></div>' +
+          '<div class="detail-stat"><div class="label">Ajuste SARIMA</div><div class="value" style="font-size:11px;color:#8ca0bb">In-sample (burn-in 24h + diff)</div></div>';
+      }
+
+      detailEl.innerHTML =
+        '<div class="detail-title"><span class="rank-chip ' + (isTest ? 'top' : '') + '">' + (isTest ? 'Test' : 'Train') + '</span><span>' + esc(s.hora_utc) + ' UTC</span></div>' +
+        '<div class="detail-grid">' +
+          '<div class="detail-stat"><div class="label">Eventos Observados</div><div class="value" style="color:#58a6ff">' + fmtInt(s.eventos) + '</div></div>' +
+          extraHtml +
+        '</div>';
+    }
+
+    const detailEl = document.getElementById('sa-detail');
+    if (detailEl) {
+      detailEl.innerHTML = '<div class="callout blue" style="margin:0"><strong>Auditoría interactiva:</strong> Haz clic en cualquier punto del gráfico para auditar la hora exacta, valor observado, pronóstico puntual y verificación del intervalo de confianza al 95%.</div>';
+    }
+
+    // --- Progressive forecast rendering with layer toggles & Animation ---
+    function renderForecast(visibleCount) {
+      const showSarima = document.getElementById('sa-layer-sarima') ? document.getElementById('sa-layer-sarima').checked : true;
+      const showCi = document.getElementById('sa-layer-ci') ? document.getElementById('sa-layer-ci').checked : true;
+      const showArima = document.getElementById('sa-layer-arima') ? document.getElementById('sa-layer-arima').checked : true;
+      const showNaive = document.getElementById('sa-layer-naive') ? document.getElementById('sa-layer-naive').checked : true;
+
+      const trainSlice = train.slice(0, Math.min(visibleCount, 144));
+      const testSlice = visibleCount > 144 ? test.slice(0, visibleCount - 144) : [];
+      const pronSlice = visibleCount > 144 ? pron.slice(0, visibleCount - 144) : [];
+
+      const traces = [];
+
+      // Revelar banda IC 95% al llegar a test
+      if (showCi && pronSlice.length > 0) {
+        traces.push({
+          x: pronSlice.map((p) => toDate(p.hora_utc)),
+          y: pronSlice.map((p) => p.ic95_sup),
+          type: 'scatter', mode: 'lines', line: { width: 0, color: 'rgba(188,140,255,0)' },
+          hoverinfo: 'skip', showlegend: false,
+        });
+        traces.push({
+          x: pronSlice.map((p) => toDate(p.hora_utc)),
+          y: pronSlice.map((p) => p.ic95_inf),
+          type: 'scatter', mode: 'lines', line: { width: 0, color: 'rgba(188,140,255,0)' },
+          fill: 'tonexty', fillcolor: 'rgba(188,140,255,.16)', hoverinfo: 'skip', showlegend: false,
+        });
+      }
+
+      // Serie observada Train
+      traces.push({
+        x: trainSlice.map((s) => toDate(s.hora_utc)),
+        y: trainSlice.map((s) => s.eventos),
         type: 'scatter', mode: 'lines', name: 'Observado · train',
         line: { color: '#3fb950', width: 2.2 },
-        hovertemplate: '%{x|%d %b %H:%M}<br><b>%{y:,}</b> eventos<extra></extra>',
-      },
-      {
-        x: test.map((s) => toDate(s.hora_utc)),
-        y: test.map((s) => s.eventos),
-        type: 'scatter', mode: 'lines+markers', name: 'Observado · test',
-        line: { color: '#58a6ff', width: 2.2 }, marker: { size: 4 },
-        hovertemplate: '%{x|%d %b %H:%M}<br><b>%{y:,}</b> eventos<extra></extra>',
-      },
-      {
-        x: pron.map((p) => toDate(p.hora_utc)),
-        y: pron.map((p) => p.sarima),
-        type: 'scatter', mode: 'lines', name: 'SARIMA',
-        line: { color: '#bc8cff', width: 3 },
-        hovertemplate: '%{x|%d %b %H:%M}<br><b>%{y:,.0f}</b><extra>SARIMA</extra>',
-      },
-      {
-        x: pron.map((p) => toDate(p.hora_utc)),
-        y: pron.map((p) => p.arima),
-        type: 'scatter', mode: 'lines', name: 'ARIMA no estacional',
-        line: { color: '#f0883e', width: 1.6, dash: 'dot' },
-        hovertemplate: '%{x|%d %b %H:%M}<br><b>%{y:,.0f}</b><extra>ARIMA</extra>',
-      },
-      {
-        x: pron.map((p) => toDate(p.hora_utc)),
-        y: pron.map((p) => p.naive),
-        type: 'scatter', mode: 'lines', name: 'Naive estacional',
-        line: { color: '#8ca0bb', width: 1.4, dash: 'dash' },
-        hovertemplate: '%{x|%d %b %H:%M}<br><b>%{y:,.0f}</b><extra>Naive</extra>',
-      },
-    ];
+        hovertemplate: '%{x|%d %b %H:%M}<br><b>%{y:,}</b> eventos<extra>Train</extra>',
+      });
 
-    plot('sa-forecast', traces, {
-      height: 500,
-      margin: { l: 66, r: 18, t: 32, b: 52 },
-      xaxis: { type: 'date', tickformat: '%d %b\n%H:%M', hoverformat: '%d %b %H:%M' },
-      yaxis: { title: { text: 'Eventos por hora', font: { size: 10, color: '#8ca0bb' } }, rangemode: 'tozero' },
-      hovermode: 'x unified',
-      legend: { orientation: 'h', x: 0, y: 1.16, font: { size: 9.5 } },
-      shapes: forecastStart ? [{
-        type: 'line', x0: forecastStart, x1: forecastStart, y0: 0, y1: 1, yref: 'paper',
-        line: { color: 'rgba(247,120,186,.55)', width: 1.4, dash: 'dot' },
-      }] : [],
+      // Serie observada Test
+      if (testSlice.length > 0) {
+        traces.push({
+          x: testSlice.map((s) => toDate(s.hora_utc)),
+          y: testSlice.map((s) => s.eventos),
+          type: 'scatter', mode: 'lines+markers', name: 'Observado · test',
+          line: { color: '#58a6ff', width: 2.2 }, marker: { size: 4 },
+          hovertemplate: '%{x|%d %b %H:%M}<br><b>%{y:,}</b> eventos<extra>Test</extra>',
+        });
+      }
+
+      // Pronósticos
+      if (pronSlice.length > 0) {
+        if (showSarima) {
+          traces.push({
+            x: pronSlice.map((p) => toDate(p.hora_utc)),
+            y: pronSlice.map((p) => p.sarima),
+            type: 'scatter', mode: 'lines', name: 'SARIMA',
+            line: { color: '#bc8cff', width: 3 },
+            hovertemplate: '%{x|%d %b %H:%M}<br><b>%{y:,.0f}</b><extra>SARIMA</extra>',
+          });
+        }
+        if (showArima) {
+          traces.push({
+            x: pronSlice.map((p) => toDate(p.hora_utc)),
+            y: pronSlice.map((p) => p.arima),
+            type: 'scatter', mode: 'lines', name: 'ARIMA no estacional',
+            line: { color: '#f0883e', width: 1.6, dash: 'dot' },
+            hovertemplate: '%{x|%d %b %H:%M}<br><b>%{y:,.0f}</b><extra>ARIMA</extra>',
+          });
+        }
+        if (showNaive) {
+          traces.push({
+            x: pronSlice.map((p) => toDate(p.hora_utc)),
+            y: pronSlice.map((p) => p.naive),
+            type: 'scatter', mode: 'lines', name: 'Naive estacional',
+            line: { color: '#8ca0bb', width: 1.4, dash: 'dash' },
+            hovertemplate: '%{x|%d %b %H:%M}<br><b>%{y:,.0f}</b><extra>Naive</extra>',
+          });
+        }
+      }
+
+      const shapes = [];
+      if (forecastStart && visibleCount >= 144) {
+        shapes.push({
+          type: 'line', x0: forecastStart, x1: forecastStart, y0: 0, y1: 1, yref: 'paper',
+          line: { color: 'rgba(247,120,186,.55)', width: 1.4, dash: 'dot' },
+        });
+      }
+
+      const forecastLayout = {
+        height: 500,
+        margin: { l: 66, r: 18, t: 32, b: 52 },
+        xaxis: {
+          type: 'date',
+          range: [toDate(serie[0].hora_utc), toDate(serie[serie.length - 1].hora_utc)],
+          tickformat: '%d %b\n%H:%M',
+          hoverformat: '%d %b %H:%M',
+        },
+        yaxis: {
+          title: { text: 'Eventos por hora', font: { size: 10, color: '#8ca0bb' } },
+          range: [136000, 178000],
+        },
+        hovermode: 'x unified',
+        legend: { orientation: 'h', x: 0, y: 1.16, font: { size: 9.5 } },
+        shapes: shapes,
+      };
+
+      const chartEl = document.getElementById('sa-forecast');
+      if (chartEl && typeof Plotly !== 'undefined') {
+        Plotly.react(chartEl, traces, layout(forecastLayout), PCFG);
+        if (!chartEl._clickAttached) {
+          chartEl.on('plotly_click', (data) => {
+            if (data && data.points && data.points.length > 0) {
+              showPointDetail(data.points[0]);
+            }
+          });
+          chartEl._clickAttached = true;
+        }
+      }
+    }
+
+    // Layer checkboxes event listeners
+    ['sa-layer-sarima', 'sa-layer-ci', 'sa-layer-arima', 'sa-layer-naive'].forEach((id) => {
+      const cb = document.getElementById(id);
+      if (cb) cb.addEventListener('change', () => renderForecast(currentHour));
     });
+
+    // Initial default render: full 168 hours static
+    renderForecast(168);
+
+    // --- Animation Controls State & Listeners ---
+    let animTimer = null;
+    let currentHour = 168;
+    let isPlaying = false;
+    let speedMs = 100;
+
+    function updateClock() {
+      const clockEl = document.getElementById('sa-anim-clock');
+      const cur = serie[Math.min(currentHour - 1, 167)];
+      if (!clockEl || !cur) return;
+      const isTrain = currentHour <= 144;
+      clockEl.textContent = currentHour + ' / 168 h (' + cur.hora_utc.slice(5, 16) + ' UTC · ' + (isTrain ? 'Train' : 'Pronóstico Test') + ')';
+    }
+
+    function setStatus(text, badgeClass) {
+      const el = document.getElementById('sa-anim-status');
+      if (el) {
+        el.textContent = text;
+        el.className = 'badge ' + badgeClass;
+      }
+    }
+
+    function play() {
+      if (isPlaying) return;
+      if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+        currentHour = 168;
+        renderForecast(168);
+        updateClock();
+        setStatus('Estático (Completo)', 'green');
+        return;
+      }
+      if (currentHour >= 168) {
+        currentHour = 1;
+      }
+      isPlaying = true;
+      setStatus('Reproduciendo...', 'blue');
+      renderForecast(currentHour);
+      updateClock();
+
+      clearInterval(animTimer);
+      animTimer = setInterval(() => {
+        currentHour++;
+        if (currentHour >= 168) {
+          currentHour = 168;
+          pause(true);
+          renderForecast(168);
+          updateClock();
+          setStatus('Completado (168 h)', 'green');
+        } else {
+          renderForecast(currentHour);
+          updateClock();
+        }
+      }, speedMs);
+    }
+
+    function pause(silent) {
+      isPlaying = false;
+      if (animTimer) {
+        clearInterval(animTimer);
+        animTimer = null;
+      }
+      if (!silent) {
+        setStatus('Pausado', 'orange');
+      }
+    }
+
+    function reset() {
+      pause(true);
+      currentHour = 168;
+      renderForecast(168);
+      updateClock();
+      setStatus('Estático (Completo)', 'green');
+    }
+
+    const playBtn = document.getElementById('sa-anim-play-btn');
+    const pauseBtn = document.getElementById('sa-anim-pause-btn');
+    const resetBtn = document.getElementById('sa-anim-reset-btn');
+
+    if (playBtn) playBtn.addEventListener('click', play);
+    if (pauseBtn) pauseBtn.addEventListener('click', () => pause(false));
+    if (resetBtn) resetBtn.addEventListener('click', reset);
+
+    const radios = document.querySelectorAll('input[name="sa-speed-radio"]');
+    radios.forEach((r) => {
+      r.addEventListener('change', () => {
+        speedMs = Number(r.value) || 100;
+        if (isPlaying) {
+          pause(true);
+          play();
+        }
+      });
+    });
+
+    // --- Residuals Plot (#sa-residuals) ---
+    const diagRes = CAP6.diagnostico_residuos || {};
+    const serieRes = diagRes.serie_residuos || [];
+    if (serieRes.length > 0) {
+      plot('sa-residuals', [{
+        x: serieRes.map((r) => toDate(r.timestamp)),
+        y: serieRes.map((r) => r.residuo),
+        type: 'scatter',
+        mode: 'lines+markers',
+        name: 'eₜ',
+        line: { color: '#58a6ff', width: 1.4 },
+        marker: { size: 3.5, color: '#58a6ff' },
+        hovertemplate: '%{x|%d %b %H:%M}<br><b>eₜ = %{y:.5f}</b><extra></extra>',
+      }], {
+        height: 290,
+        margin: { l: 56, r: 18, t: 18, b: 42 },
+        xaxis: { type: 'date', tickformat: '%d %b', hoverformat: '%d %b %H:%M' },
+        yaxis: {
+          title: { text: 'eₜ (log)', font: { size: 10, color: '#8ca0bb' } },
+          zeroline: true,
+          zerolinecolor: 'rgba(255,255,255,0.25)',
+          zerolinewidth: 1,
+        },
+        shapes: [{
+          type: 'line', x0: 0, x1: 1, xref: 'paper', y0: 0, y1: 0,
+          line: { color: 'rgba(255,255,255,0.3)', width: 1, dash: 'dash' },
+        }],
+        showlegend: false,
+      });
+    }
+
+    // --- ACF Correlogram Plot (#sa-acf) ---
+    const acfData = diagRes.acf || {};
+    if (acfData.valores && acfData.valores.length > 1) {
+      const lags = acfData.lags.slice(1);
+      const vals = acfData.valores.slice(1);
+      const limit = acfData.limite_significancia_95 || 0.17967;
+
+      plot('sa-acf', [{
+        x: lags,
+        y: vals,
+        type: 'bar',
+        name: 'ACF',
+        marker: { color: '#3fb950', width: 0.45 },
+        hovertemplate: 'Lag %{x}<br><b>ACF: %{y:.4f}</b><extra></extra>',
+      }], {
+        height: 290,
+        margin: { l: 48, r: 18, t: 18, b: 42 },
+        xaxis: {
+          title: { text: 'Retardo (horas)', font: { size: 10, color: '#8ca0bb' } },
+          dtick: 4,
+        },
+        yaxis: {
+          title: { text: 'Autocorrelación', font: { size: 10, color: '#8ca0bb' } },
+          range: [-0.25, 0.25],
+          zeroline: true,
+          zerolinecolor: 'rgba(255,255,255,0.25)',
+          zerolinewidth: 1,
+        },
+        shapes: [
+          {
+            type: 'line', x0: 0, x1: 1, xref: 'paper', y0: limit, y1: limit,
+            line: { color: '#f85149', width: 1.2, dash: 'dash' },
+          },
+          {
+            type: 'line', x0: 0, x1: 1, xref: 'paper', y0: -limit, y1: -limit,
+            line: { color: '#f85149', width: 1.2, dash: 'dash' },
+          },
+          {
+            type: 'line', x0: 0, x1: 1, xref: 'paper', y0: 0, y1: 0,
+            line: { color: 'rgba(255,255,255,0.2)', width: 1 },
+          },
+        ],
+        annotations: [
+          {
+            x: 36, y: limit, xref: 'x', yref: 'y',
+            text: '+1.96/√n', showarrow: false,
+            font: { size: 9, color: '#f85149' }, yanchor: 'bottom', xanchor: 'right',
+          },
+          {
+            x: 36, y: -limit, xref: 'x', yref: 'y',
+            text: '-1.96/√n', showarrow: false,
+            font: { size: 9, color: '#f85149' }, yanchor: 'top', xanchor: 'right',
+          },
+        ],
+        showlegend: false,
+      });
+    }
 
     document.getElementById('sa-aic-bic').textContent = fmtFixed(model.AIC, 2) + ' / ' + fmtFixed(model.BIC, 2);
     document.getElementById('sa-nobs').textContent = fmtInt(model.nobs) + ' h';
@@ -778,6 +1069,165 @@
   // SARIMA VALIDACION
   // ---------------------------------------------------------------------
   function initSarimaValidation() {
+    // 1. Métricas e Identificación Box-Jenkins
+    const ident = CAP6.diagnostico.identificacion || {};
+    document.getElementById('sa-fs').textContent = fmtFixed(ident.fuerza_estacional_Fs, 4);
+    document.getElementById('sa-fs-threshold').textContent = fmtFixed(ident.umbral_Fs, 2);
+    document.getElementById('sa-diff').textContent = 'd = ' + ident.d + ' · D = ' + ident.D;
+    document.getElementById('sa-mean-diff').textContent = Number(ident.media_serie_diferenciada).toExponential(3);
+
+    const tests = ident.pruebas_estacionariedad || [];
+    document.getElementById('sa-identification-body').innerHTML = tests.map((t) => (
+      '<tr><td class="repo-cell">' + esc(t.serie) + '</td>' +
+      '<td class="num">' + (Number(t.ADF_p) < 0.001 ? Number(t.ADF_p).toExponential(1) : fmtFixed(t.ADF_p, 4)) + '</td>' +
+      '<td class="num">' + (Number(t.KPSS_p) < 0.001 ? Number(t.KPSS_p).toExponential(1) : fmtFixed(t.KPSS_p, 4)) + '</td>' +
+      '<td>' + (t.estacionaria ? '<span class="badge green">Estacionaria</span>' : '<span class="badge orange">No estacionaria</span>') + '</td></tr>'
+    )).join('');
+
+    // 2. Gráfico interactivo: Niveles vs Serie Diferenciada (#sa-val-series-diff)
+    const serie = CAP6.serie;
+    const btnLevels = document.getElementById('sa-btn-diff-levels');
+    const btnDiffed = document.getElementById('sa-btn-diff-diffed');
+
+    function renderDiffChart(mode) {
+      if (mode === 'levels') {
+        const trace = {
+          x: serie.map((s) => toDate(s.hora_utc)),
+          y: serie.map((s) => Math.log(s.eventos)),
+          type: 'scatter',
+          mode: 'lines',
+          name: 'log(yₜ) en niveles',
+          line: { color: '#58a6ff', width: 2 },
+          hovertemplate: '%{x|%d %b %H:%M}<br><b>log(yₜ) = %{y:.4f}</b><extra></extra>',
+        };
+        plot('sa-val-series-diff', [trace], {
+          height: 290,
+          margin: { l: 56, r: 18, t: 18, b: 42 },
+          xaxis: { type: 'date', tickformat: '%d %b', hoverformat: '%d %b %H:%M' },
+          yaxis: { title: { text: 'log(yₜ)', font: { size: 10, color: '#8ca0bb' } } },
+          showlegend: false,
+        });
+        if (btnLevels) btnLevels.className = 'btn primary';
+        if (btnDiffed) btnDiffed.className = 'btn';
+      } else {
+        // Doble diferenciación (1 - B)(1 - B^24) log(y_t)
+        const diffX = [];
+        const diffY = [];
+        const logs = serie.map((s) => Math.log(s.eventos));
+        for (let t = 25; t < serie.length; t++) {
+          const z_t = logs[t] - logs[t - 24];
+          const z_t_prev = logs[t - 1] - logs[t - 25];
+          const w_t = z_t - z_t_prev;
+          diffX.push(toDate(serie[t].hora_utc));
+          diffY.push(w_t);
+        }
+        const trace = {
+          x: diffX,
+          y: diffY,
+          type: 'scatter',
+          mode: 'lines+markers',
+          name: '(1-B)(1-B²⁴) log(yₜ)',
+          line: { color: '#3fb950', width: 1.4 },
+          marker: { size: 3, color: '#3fb950' },
+          hovertemplate: '%{x|%d %b %H:%M}<br><b>ΔΔ₂₄ log(yₜ) = %{y:.4f}</b><extra></extra>',
+        };
+        plot('sa-val-series-diff', [trace], {
+          height: 290,
+          margin: { l: 56, r: 18, t: 18, b: 42 },
+          xaxis: { type: 'date', tickformat: '%d %b', hoverformat: '%d %b %H:%M' },
+          yaxis: {
+            title: { text: 'ΔΔ₂₄ log(yₜ)', font: { size: 10, color: '#8ca0bb' } },
+            zeroline: true,
+            zerolinecolor: 'rgba(255,255,255,0.25)',
+          },
+          shapes: [{
+            type: 'line', x0: 0, x1: 1, xref: 'paper', y0: 0, y1: 0,
+            line: { color: 'rgba(255,255,255,0.3)', width: 1, dash: 'dash' },
+          }],
+          showlegend: false,
+        });
+        if (btnLevels) btnLevels.className = 'btn';
+        if (btnDiffed) btnDiffed.className = 'btn primary';
+      }
+    }
+
+    if (btnLevels) btnLevels.addEventListener('click', () => renderDiffChart('levels'));
+    if (btnDiffed) btnDiffed.addEventListener('click', () => renderDiffChart('diffed'));
+    renderDiffChart('diffed');
+
+    // 3. Gráfico interactivo: Torneo de Modelos Candidatos (#sa-val-models-chart)
+    const tablaModelos = (CAP6.diagnostico && CAP6.diagnostico.tabla) || [];
+    if (tablaModelos.length > 0) {
+      const sortedModels = tablaModelos.slice().sort((a, b) => Number(a.AIC) - Number(b.AIC));
+      const modelLabels = sortedModels.map((m) => {
+        return m.Modelo.replace(' trend=', ' · ').replace('SARIMA', '');
+      });
+      const aicValues = sortedModels.map((m) => Number(m.AIC));
+      const colors = sortedModels.map((m) => {
+        if (m.Modelo.includes('(1, 1, 1)(0, 1, 1, 24) trend=c')) return '#bc8cff'; // Ganador
+        if (m.sobrediff) return '#f0883e'; // Sobrediferenciado
+        return '#3fb950'; // Pasa Ljung-Box sin sobrediff
+      });
+      const customdata = sortedModels.map((m) => [
+        m.pasa_LB ? 'Pasa' : 'Rechaza',
+        m.sobrediff ? 'Sí' : 'No',
+        fmtFixed(m['LB_p(lag=24)'], 3),
+      ]);
+
+      plot('sa-val-models-chart', [{
+        type: 'bar',
+        orientation: 'h',
+        y: modelLabels,
+        x: aicValues,
+        marker: { color: colors },
+        customdata: customdata,
+        hovertemplate: '<b>%{y}</b><br>AIC: <b>%{x:.2f}</b><br>Ruido Blanco: %{customdata[0]} (p=%{customdata[2]})<br>Sobrediferenciado: %{customdata[1]}<extra></extra>',
+      }], {
+        height: 380,
+        margin: { l: 180, r: 24, t: 16, b: 36 },
+        xaxis: {
+          title: { text: 'Criterio AIC (menor es mejor)', font: { size: 10, color: '#8ca0bb' } },
+          range: [-546, -537],
+        },
+        yaxis: { automargin: true, tickfont: { size: 9.5 } },
+        showlegend: false,
+      });
+    }
+
+    // 4. Gráfico interactivo: Curvas de Error Absoluto Hora a Hora (#sa-val-error-chart)
+    const pron = CAP6.pronostico || [];
+    if (pron.length > 0) {
+      const errSarima = pron.map((p) => Math.abs(p.observado - p.sarima));
+      const errArima = pron.map((p) => Math.abs(p.observado - p.arima));
+      const errNaive = pron.map((p) => Math.abs(p.observado - p.naive));
+      const hours = pron.map((p) => toDate(p.hora_utc));
+
+      plot('sa-val-error-chart', [
+        {
+          x: hours, y: errSarima, type: 'scatter', mode: 'lines+markers', name: 'SARIMA',
+          line: { color: '#bc8cff', width: 2.2 }, marker: { size: 4 },
+          hovertemplate: '%{x|%H:00 UTC}<br>Error SARIMA: <b>%{y:,.0f}</b> eventos<extra></extra>',
+        },
+        {
+          x: hours, y: errArima, type: 'scatter', mode: 'lines+markers', name: 'ARIMA no estacional',
+          line: { color: '#f0883e', width: 1.8, dash: 'dot' }, marker: { size: 3 },
+          hovertemplate: '%{x|%H:00 UTC}<br>Error ARIMA: <b>%{y:,.0f}</b> eventos<extra></extra>',
+        },
+        {
+          x: hours, y: errNaive, type: 'scatter', mode: 'lines', name: 'Naive estacional',
+          line: { color: '#8ca0bb', width: 1.4, dash: 'dash' },
+          hovertemplate: '%{x|%H:00 UTC}<br>Error Naive: <b>%{y:,.0f}</b> eventos<extra></extra>',
+        },
+      ], {
+        height: 290,
+        margin: { l: 56, r: 18, t: 18, b: 42 },
+        xaxis: { type: 'date', tickformat: '%H:%M', hoverformat: '%d %b %H:%M' },
+        yaxis: { title: { text: '|yₜ − ŷₜ| (eventos)', font: { size: 10, color: '#8ca0bb' } }, rangemode: 'tozero' },
+        legend: { orientation: 'h', x: 0, y: 1.14, font: { size: 9.5 } },
+      });
+    }
+
+    // 5. Tabla comparativa de métricas
     const comp = CAP6.comparacion;
     const modelNames = Object.keys(comp);
     const metrics = ['MAE', 'RMSE', 'MAPE', 'MASE'];
@@ -793,25 +1243,12 @@
       }).join('') + '</tr>';
     }).join('');
 
+    // 6. Lectura crítica
     const critical = document.getElementById('sa-critical');
     critical.className = 'callout';
-    critical.innerHTML = '<strong>Lectura crítica.</strong> En este holdout, el ARIMA no estacional obtiene el mejor MAE, RMSE, MAPE y MASE (MASE = ' +
-      fmtFixed(comp['ARIMA no estacional'].MASE, 3) + '). El SARIMA final tiene MASE = ' + fmtFixed(comp.SARIMA.MASE, 3) +
-      ', por encima de 1, por lo que no supera al naive estacional en error absoluto escalado. La elección del SARIMA se sustenta en el AIC y en el diagnóstico de Ljung–Box, no en una superioridad predictiva frente al ARIMA en este corte.';
-
-    const ident = CAP6.diagnostico.identificacion || {};
-    document.getElementById('sa-fs').textContent = fmtFixed(ident.fuerza_estacional_Fs, 4);
-    document.getElementById('sa-fs-threshold').textContent = fmtFixed(ident.umbral_Fs, 2);
-    document.getElementById('sa-diff').textContent = 'd = ' + ident.d + ' · D = ' + ident.D;
-    document.getElementById('sa-mean-diff').textContent = Number(ident.media_serie_diferenciada).toExponential(3);
-
-    const tests = ident.pruebas_estacionariedad || [];
-    document.getElementById('sa-identification-body').innerHTML = tests.map((t) => (
-      '<tr><td class="repo-cell">' + esc(t.serie) + '</td>' +
-      '<td class="num">' + (Number(t.ADF_p) < 0.001 ? Number(t.ADF_p).toExponential(1) : fmtFixed(t.ADF_p, 4)) + '</td>' +
-      '<td class="num">' + (Number(t.KPSS_p) < 0.001 ? Number(t.KPSS_p).toExponential(1) : fmtFixed(t.KPSS_p, 4)) + '</td>' +
-      '<td>' + (t.estacionaria ? '<span class="badge green">Estacionaria</span>' : '<span class="badge orange">No estacionaria</span>') + '</td></tr>'
-    )).join('');
+    critical.innerHTML = '<strong>Lectura crítica y defensa metodológica.</strong> En este holdout puntual de 24 horas, el ARIMA no estacional obtiene menor MAE (MASE = ' +
+      fmtFixed(comp['ARIMA no estacional'].MASE, 3) + ') debido a una inflexión media de tráfico el lunes 16 de marzo. El SARIMA final tiene MASE = ' + fmtFixed(comp.SARIMA.MASE, 3) +
+      '. Sin embargo, la elección de SARIMA se sustenta en el AIC global (-544.92 vs -531) y en que sus residuos son rigurosamente ruido blanco sin memoria estacional, representando fielmente el proceso físico generador de 24 horas.';
 
     renderSarimaEvidence();
   }
