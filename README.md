@@ -14,7 +14,7 @@ El flujo es siempre el mismo:
 Datos precalculados -> index.html -> app.js -> componentes visuales
 ```
 
-1. `index.html` es el único punto de entrada y contiene la estructura de las seis vistas.
+1. `index.html` es el único punto de entrada y contiene la estructura de las cinco vistas.
 2. Primero carga las librerías locales: Plotly para gráficos y Cytoscape para la red.
 3. Después carga los dos conjuntos de datos:
    - `resultados_capitulo3/datos.js` expone `window.CAP3`.
@@ -39,14 +39,14 @@ La carga es completamente local: no hay `fetch`, llamadas a una API ni dependenc
 | `kpi_animation.js` | Elementos `.kpi-value` con `data-kpi-value` | Contadores animados de los KPIs. |
 | Plotly | Trazas y layouts generados por `app.js` | Gráficos de líneas, barras, heatmaps, series y bandas de confianza. |
 | Cytoscape | Nodos y aristas de `CAP3.pagerank` | Red interactiva del Top de repositorios. |
-| `resultados_capitulo3/figuras/` | PNG de Markov y PageRank | Evidencia visual y lightbox. |
+| `resultados_capitulo3/figuras/` | PNG del Top 15 de PageRank | Evidencia visual y lightbox. |
 | `resultados_capitulo6/figuras/` | PNG del análisis SARIMA | Evidencia visual y lightbox. |
 
 La conexión principal es: **datos precalculados → `app.js` → DOM**. `app.js` decide qué gráfico, tabla o tarjeta construir para cada pestaña, y las librerías locales se encargan del dibujo.
 
 ---
 
-## 3. Las seis vistas
+## 3. Las cinco vistas
 
 ### Inicio
 
@@ -57,21 +57,15 @@ Es el resumen general que conecta los dos capítulos.
 - Usa `CAP3.markov` y `CAP3.pagerank` para los hallazgos de la hora analizada.
 - Usa `CAP6.metricas` para el resumen macro del SARIMA.
 - Incluye el estado de validación de los resultados.
-- La exploración detallada de la hora vive en la primera página del Capítulo 3.
+- La exploración detallada de la hora está en la pestaña **Cap. 3 — Markov**.
 
-### Capítulo 3: Exploración
+### Markov (Capítulo 3)
 
-- Usa `CAP3.exploracion`.
-- Muestra el ritmo por minuto, la mezcla de tipos de evento y la composición organizacional.
-- Sirve como entrada a las dos páginas siguientes: Markov usa los tipos de evento como estados y PageRank usa los repositorios consecutivos como red.
-
-### Capítulo 3: Markov
-
+- Abre con los resultados de `CAP3.exploracion` para mostrar el ritmo por minuto, la mezcla de tipos de evento y la composición organizacional.
 - Usa `CAP3.markov`.
 - La vista se centra en la matriz de transición `P` de 16 estados.
 - Muestra la distribución estacionaria `π`, las transiciones dominantes y las propiedades de la cadena.
 - Permite enfocar un estado para leer sus probabilidades de entrada y salida.
-- La evidencia visual usa las figuras de la matriz y de la distribución estacionaria.
 
 ### Capítulo 3: PageRank
 

@@ -276,7 +276,17 @@ h1 {
 .grid-3 { grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); }
 .grid-main { grid-template-columns: minmax(0, 1.42fr) minmax(320px, 0.86fr); }
 .grid-main.even { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-@media (max-width: 1020px) { .grid-main, .grid-main.even { grid-template-columns: 1fr; } }
+.markov-layout {
+  align-items: start;
+  grid-template-areas: "matriz estados" "distribucion distribucion";
+}
+.markov-matrix { grid-area: matriz; }
+.markov-distribution { grid-area: distribucion; }
+.markov-states { grid-area: estados; }
+@media (max-width: 1020px) {
+  .grid-main, .grid-main.even { grid-template-columns: 1fr; }
+  .markov-layout { grid-template-areas: "matriz" "distribucion" "estados"; }
+}
 @media (max-width: 760px) { .grid-2 { grid-template-columns: 1fr; } }
 
 /* Badges */
@@ -364,6 +374,7 @@ table.data-table { width: 100%; border-collapse: collapse; }
   border-radius: var(--radius-sm);
   background: rgba(7, 11, 18, 0.38);
 }
+.markov-layout .detail-panel { margin-top: 0; }
 .detail-title { display: flex; align-items: center; gap: 9px; font-family: var(--mono); font-weight: 700; overflow-wrap: anywhere; }
 .detail-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin-top: 12px; }
 .detail-stat { padding: 9px 10px; border-radius: 9px; background: rgba(22, 33, 51, 0.68); border: 1px solid rgba(119, 145, 180, 0.12); }

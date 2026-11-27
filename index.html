@@ -20,7 +20,6 @@
     </a>
     <nav class="tabs" id="main-nav" aria-label="Secciones del proyecto">
       <button class="tab-btn active" data-tab="overview" type="button">Inicio</button>
-      <button class="tab-btn" data-tab="exploracion" type="button">Cap. 3 — Exploración</button>
       <button class="tab-btn" data-tab="markov" type="button">Cap. 3 — Markov</button>
       <button class="tab-btn" data-tab="pagerank" type="button">Cap. 3 — PageRank</button>
       <button class="tab-btn" data-tab="sarima" type="button">Cap. 6 — SARIMA</button>
@@ -154,8 +153,8 @@
       <div id="ov-validation" class="callout green" style="margin-top: 18px;"></div>
     </section>
 
-    <!-- ============================ CAP 3 EXPLORACION ============================ -->
-    <section id="tab-exploracion" class="tab-panel" aria-labelledby="ex-title">
+    <!-- ============================ MARKOV ============================ -->
+    <section id="tab-markov" class="tab-panel" aria-labelledby="mk-title">
       <div class="section-head">
         <div>
           <div class="eyebrow">Capítulo 3 — Escala micro</div>
@@ -223,10 +222,7 @@
           </div>
         </article>
       </div>
-    </section>
 
-    <!-- ============================ MARKOV ============================ -->
-    <section id="tab-markov" class="tab-panel" aria-labelledby="mk-title">
       <div class="section-head">
         <div>
           <div class="eyebrow">Capítulo 3 · Escala micro</div>
@@ -242,8 +238,8 @@
       <div id="mk-kpis" class="kpi-grid"></div>
       <p class="chart-note">Cada fila de la matriz es un estado de origen y cada columna un estado de destino. La diagonal mide persistencia; fuera de ella aparecen los cambios de tipo de evento.</p>
 
-      <div class="grid-main">
-        <article class="card">
+      <div class="grid-main markov-layout">
+        <article class="card markov-matrix">
           <div class="card-header">
             <div>
               <div class="card-title">Matriz de transición P</div>
@@ -259,7 +255,7 @@
           </div>
         </article>
 
-        <article class="card">
+        <article class="card markov-distribution">
           <div class="card-header">
             <div>
               <div class="card-title">Distribución estacionaria π</div>
@@ -271,11 +267,16 @@
             <div class="chart-scroll" role="region" aria-label="Distribución estacionaria" tabindex="0">
               <div id="mk-pi-chart" class="chart tall"></div>
             </div>
+          </div>
+        </article>
+
+        <aside class="card markov-states" aria-label="Detalle por estado de Markov">
+          <div class="card-body tight">
             <div id="mk-detail" class="detail-panel"></div>
             <div id="mk-state-list" class="chips"></div>
             <p class="chart-note">La distribución estacionaria no describe la hora observada, sino el equilibrio de largo plazo de la cadena. Si el proceso se repitiera indefinidamente, estas serían las proporciones esperadas de cada estado.</p>
           </div>
-        </article>
+        </aside>
       </div>
 
       <div class="reading-note"><strong>Del mapa a los pares concretos.</strong> La tabla siguiente ordena las transiciones con mayor probabilidad condicional. Las propiedades de la cadena indican si ese equilibrio es único y si la matriz se comporta como una cadena regular.</div>
@@ -314,24 +315,6 @@
         </article>
       </div>
 
-      <div class="reading-note blue"><strong>Cierre visual del capítulo.</strong> Las dos figuras siguientes son la versión estática de lo que acabas de explorar: la matriz completa y el vector estacionario que resume el largo plazo.</div>
-
-      <div class="section-head">
-        <div>
-          <h2>Evidencia visual · Markov</h2>
-          <p>Las figuras originales del capítulo, generadas con Matplotlib y listas para el informe.</p>
-        </div>
-      </div>
-      <div class="evidence-grid">
-        <figure class="evidence-card">
-          <img src="resultados_capitulo3/figuras/04_matriz_transicion.png" alt="Mapa de calor de la matriz de transición P">
-          <figcaption class="caption">Matriz de transición P<span>Mapa de calor 16 × 16</span></figcaption>
-        </figure>
-        <figure class="evidence-card">
-          <img src="resultados_capitulo3/figuras/05_distribucion_estacionaria.png" alt="Gráfico de distribución estacionaria pi">
-          <figcaption class="caption">Distribución estacionaria π<span>Probabilidad de largo plazo por estado</span></figcaption>
-        </figure>
-      </div>
     </section>
 
     <!-- ============================ PAGERANK ============================ -->

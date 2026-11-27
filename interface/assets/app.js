@@ -8,8 +8,8 @@
 
   const PCFG = { responsive: true, displayModeBar: false, displaylogo: false };
   const MIN_FONT_SIZE = 15;
-  const TABS = ['overview', 'exploracion', 'markov', 'pagerank', 'sarima', 'sarima-validacion'];
-  const state = { overview: false, exploracion: false, markov: false, pagerank: false, sarima: false, 'sarima-validacion': false };
+  const TABS = ['overview', 'markov', 'pagerank', 'sarima', 'sarima-validacion'];
+  const state = { overview: false, markov: false, pagerank: false, sarima: false, 'sarima-validacion': false };
   let cyInstance = null;
   let currentTopN = 50;
   let markovFocus = 'PushEvent';
@@ -74,6 +74,7 @@
   }
 
   function activateTab(name, pushHistory) {
+    if (name === 'exploracion') name = 'markov';
     if (!TABS.includes(name)) name = 'overview';
     $$('.tab-btn').forEach((btn) => btn.classList.toggle('active', btn.dataset.tab === name));
     $$('.tab-panel').forEach((panel) => panel.classList.toggle('active', panel.id === 'tab-' + name));
@@ -99,7 +100,6 @@
     if (state[name]) return;
     state[name] = true;
     if (name === 'overview') initOverview();
-    if (name === 'exploracion') initExploration();
     if (name === 'markov') initMarkov();
     if (name === 'pagerank') initPagerank();
     if (name === 'sarima') initSarima();
@@ -312,6 +312,7 @@
   // MARKOV
   // ---------------------------------------------------------------------
   function initMarkov() {
+    initExploration();
     const m = CAP3.markov;
     const piPush = m.distribucion_estacionaria.find((d) => d.tipo === 'PushEvent');
     const filaPush = m.P[m.estados.indexOf('PushEvent')] || [];
@@ -1434,8 +1435,7 @@
     });
 
     initLightbox();
-    const initial = location.hash.replace('#', '') || 'overview';
-    activateTab(TABS.includes(initial) ? initial : 'overview', false);
+    activateTab(location.hash.slice(1), false);
   }
 
   if (document.readyState === 'loading') {
