@@ -48,11 +48,12 @@ La conexión principal es: **datos precalculados → `app.js` → DOM**. `app.js
 
 ## 3. Las seis vistas
 
-### Overview
+### Inicio
 
 Es el resumen general que conecta los dos capítulos.
 
 - Usa `CAP3.muestra` y `CAP3.exploracion` para mostrar eventos, usuarios, repositorios, tipos de evento y composición organizacional.
+- Presenta los datos iniciales de la hora analizada, con el resumen en `app.js` y los gráficos locales de `resultados_datos_iniciales/figuras/`.
 - Usa `CAP3.markov` y `CAP3.pagerank` para los hallazgos de la hora analizada.
 - Usa `CAP6.metricas` para el resumen macro del SARIMA.
 - Incluye el estado de validación de los resultados.

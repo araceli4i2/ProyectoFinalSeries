@@ -7,6 +7,7 @@
   const $$ = (sel, root) => Array.from((root || document).querySelectorAll(sel));
 
   const PCFG = { responsive: true, displayModeBar: false, displaylogo: false };
+  const MIN_FONT_SIZE = 15;
   const TABS = ['overview', 'exploracion', 'markov', 'pagerank', 'sarima', 'sarima-validacion'];
   const state = { overview: false, exploracion: false, markov: false, pagerank: false, sarima: false, 'sarima-validacion': false };
   let cyInstance = null;
@@ -30,16 +31,16 @@
   const BASE_LAYOUT = {
     paper_bgcolor: 'rgba(0,0,0,0)',
     plot_bgcolor: 'rgba(0,0,0,0)',
-    font: { color: '#c4d2e4', family: 'Segoe UI, Inter, sans-serif', size: 11 },
+    font: { color: '#c4d2e4', family: 'Segoe UI, Inter, sans-serif', size: MIN_FONT_SIZE },
     margin: { l: 52, r: 18, t: 16, b: 44 },
     hoverlabel: {
       bgcolor: '#0b1523',
       bordercolor: '#2a3a52',
-      font: { color: '#eef4ff', family: 'Cascadia Code, Consolas, monospace', size: 11 },
+      font: { color: '#eef4ff', family: 'Cascadia Code, Consolas, monospace', size: MIN_FONT_SIZE },
     },
-    xaxis: { gridcolor: 'rgba(119,145,180,.12)', zeroline: false, linecolor: 'rgba(119,145,180,.18)', tickfont: { size: 10 } },
-    yaxis: { gridcolor: 'rgba(119,145,180,.12)', zeroline: false, linecolor: 'rgba(119,145,180,.18)', tickfont: { size: 10 } },
-    legend: { orientation: 'h', x: 0, y: 1.12, font: { size: 10 }, bgcolor: 'rgba(0,0,0,0)' },
+    xaxis: { gridcolor: 'rgba(119,145,180,.12)', zeroline: false, linecolor: 'rgba(119,145,180,.18)', automargin: true },
+    yaxis: { gridcolor: 'rgba(119,145,180,.12)', zeroline: false, linecolor: 'rgba(119,145,180,.18)', automargin: true },
+    legend: { orientation: 'h', x: 0, y: 1, yanchor: 'bottom', bgcolor: 'rgba(0,0,0,0)' },
     bargap: 0.2,
   };
 
@@ -122,6 +123,7 @@
       { label: 'Con organización', value: fmtInt(m.n_org), sub: fmtPct(e.porcentaje_org, 2) + ' del total', accent: 'cyan' },
       { label: 'Cuenta personal', value: fmtInt(m.n_personal), sub: fmtPct(e.porcentaje_personal, 2) + ' del total', accent: 'pink' },
     ]);
+    renderInitialData(e);
 
     document.getElementById('ov-validation-value').innerHTML = CAP3.validacion.todo_coincide
       ? '<span class="badge green">Validado contra notebooks</span>'
@@ -153,8 +155,8 @@
       '<article class="card"><div class="card-body">' +
       '<span class="badge ' + f.badgeClass + '">' + esc(f.badge) + '</span>' +
       '<h3 style="font-size:16px;line-height:1.25;margin:12px 0 8px;letter-spacing:-.02em">' + esc(f.title) + '</h3>' +
-      '<p style="color:#8ca0bb;font-size:12px">' + esc(f.text) + '</p>' +
-      '<div class="mono" style="margin-top:12px;color:#79c0ff;font-size:11px;overflow-wrap:anywhere">' + esc(f.value) + '</div>' +
+      '<p style="color:#8ca0bb">' + esc(f.text) + '</p>' +
+      '<div class="mono" style="margin-top:12px;color:#79c0ff;overflow-wrap:anywhere">' + esc(f.value) + '</div>' +
       '</div></article>'
     )).join('');
 
@@ -164,6 +166,75 @@
     validation.innerHTML = ok
       ? '<strong>Validación reproducida.</strong> Las métricas de Markov y PageRank coinciden con los valores de referencia de los notebooks: 161,817 eventos, P(Push → Push) = 0.845218 y el mismo Top 5 de PageRank. Los resultados se generaron desde el archivo crudo de GH Archive.'
       : '<strong>Hay diferencias frente a los notebooks.</strong> Revisa <code>resultados_capitulo3/resumen.txt</code> para ver el detalle de la validación.';
+  }
+
+  function renderInitialData(exploracion) {
+    const principal = exploracion.frecuencia_tipos[0];
+    const porMinuto = exploracion.eventos_por_minuto_stats;
+    const hallazgos = [
+      ['Tipo más frecuente', principal.tipo + ' · ' + fmtNum(principal.porcentaje, 1) + ' %'],
+      ['Tipos que superan el 90 % acumulado', '3'],
+      ['Eventos de cuentas con sufijo [bot]', '37,483 · 23.2 %'],
+      ['Eventos de las 10 cuentas más activas', '22.2 %'],
+      ['Gini de eventos por usuario', '0.549'],
+      ['Repositorios con un solo evento', '74.3 %'],
+      ['Eventos por minuto · promedio / máximo', fmtNum(porMinuto.media, 2) + ' / ' + fmtInt(porMinuto.max)],
+      ['Dispersión por segundo · varianza / promedio', '41.11'],
+    ];
+    const calidad = [
+      ['Tabla de eventos df1', fmtInt(exploracion.total_eventos) + ' filas · 14 columnas'],
+      ['Organizaciones distintas', '8,762'],
+      ['Primer y último evento (UTC)', '12:00:00–12:59:59'],
+      ['Archivo comprimido', '26.49 MB'],
+    ];
+    for (const [id, filas] of [['initial-findings', hallazgos], ['initial-quality', calidad]]) {
+      document.getElementById(id).innerHTML = filas.map(([etiqueta, valor]) => (
+        '<div class="fact"><dt class="fact-label">' + esc(etiqueta) + '</dt>' +
+        '<dd class="fact-value mono">' + esc(valor) + '</dd></div>'
+      )).join('');
+    }
+
+    const grupos = {
+      'initial-types': [
+        ['valores_vacios', 'Porcentaje de valores vacíos por columna de df1'],
+        ['tipos_evento', 'Frecuencia de los tipos de evento y los seis más comunes'],
+        ['pareto_tipos', 'Porcentaje acumulado de eventos por tipo'],
+      ],
+      'initial-activity': [
+        ['usuarios_activos', 'Cuentas con más eventos y cuáles tienen el sufijo [bot]'],
+        ['distribucion_usuarios', 'Eventos por usuario y curva de Lorenz'],
+        ['actividad_bots', 'Participación de cuentas [bot] por tipo de evento'],
+        ['repositorios_activos', 'Repositorios con más eventos y con más usuarios distintos'],
+        ['distribucion_repositorios', 'Número de eventos por repositorio'],
+      ],
+      'initial-time': [
+        ['eventos_por_minuto', 'Eventos por minuto, media y promedio móvil de cinco minutos'],
+        ['tipos_por_minuto', 'Cantidad y proporción de eventos por tipo a lo largo de la hora'],
+        ['distribucion_por_minuto', 'Histograma y diagrama de caja de eventos por minuto'],
+        ['eventos_por_segundo', 'Eventos por segundo frente a una distribución de Poisson'],
+      ],
+      'initial-org-actions': [
+        ['actividad_organizaciones', 'Proporción de eventos con organización y organizaciones más activas'],
+        ['organizacion_por_tipo', 'Participación de organizaciones por tipo de evento'],
+        ['acciones_frecuentes', 'Acciones más frecuentes registradas en payload_action'],
+        ['acciones_por_tipo', 'Mapa de calor de tipos de evento y acciones'],
+      ],
+      'initial-payload': [
+        ['ramas_push', 'Ramas que recibieron más envíos de código'],
+        ['referencias_creadas_borradas', 'Ramas y etiquetas creadas o borradas'],
+        ['acciones_pull_requests', 'Frecuencia de acciones sobre pull requests'],
+        ['actividad_issues', 'Acciones, comentarios y etiquetas de los issues'],
+      ],
+    };
+
+    for (const [id, figuras] of Object.entries(grupos)) {
+      document.getElementById(id).innerHTML = figuras.map(([archivo, titulo]) => (
+        '<figure class="evidence-card">' +
+        '<button type="button" aria-label="Ampliar figura: ' + esc(titulo) + '">' +
+        '<img src="resultados_datos_iniciales/figuras/' + archivo + '.png" alt="' + esc(titulo) + '" loading="lazy" decoding="async">' +
+        '</button><figcaption class="caption">' + esc(titulo) + '</figcaption></figure>'
+      )).join('');
+    }
   }
 
   // ---------------------------------------------------------------------
@@ -187,9 +258,8 @@
       margin: { l: 54, r: 14, t: 8, b: 42 },
       xaxis: {
         type: 'category',
-        tickmode: 'array',
-        tickvals: minutos.filter((_, i) => i % 5 === 0).map((d) => d.hora),
-        tickangle: -30,
+        nticks: 8,
+        tickangle: -45,
       },
       yaxis: { rangemode: 'tozero' },
       showlegend: false,
@@ -205,13 +275,14 @@
       marker: { color: tipos.map((_, i) => colors[i % colors.length]).reverse() },
       text: tipos.map((d) => fmtPct(d.porcentaje, 1)).reverse(),
       textposition: 'outside',
-      textfont: { size: 9, color: '#8ca0bb' },
+      constraintext: 'none',
+      cliponaxis: false,
+      textfont: { size: MIN_FONT_SIZE, color: '#8ca0bb' },
       hovertemplate: '<b>%{y}</b><br>%{x:,} eventos<br>%{text}<extra></extra>',
     }], {
-      height: 340,
-      margin: { l: 142, r: 58, t: 8, b: 36 },
+      height: 440,
+      margin: { l: 52, r: 72, t: 8, b: 36 },
       xaxis: { rangemode: 'tozero' },
-      yaxis: { automargin: false, tickfont: { size: 9.5 } },
       showlegend: false,
     });
 
@@ -227,13 +298,13 @@
       hovertemplate: '<b>%{label}</b><br>%{value:,} eventos<br>%{percent}<extra></extra>',
     }], {
       height: 340,
-      margin: { l: 8, r: 8, t: 18, b: 8 },
+      margin: { l: 8, r: 8, t: 18, b: 58 },
       annotations: [{
-        text: fmtPct(e.porcentaje_org, 1) + '<br><span style="font-size:10px;color:#8ca0bb">con org.</span>',
+        text: fmtPct(e.porcentaje_org, 1) + '<br><span style="font-size:' + MIN_FONT_SIZE + 'px;color:#8ca0bb">con org.</span>',
         showarrow: false,
         font: { size: 22, color: '#eef4ff' },
       }],
-      legend: { orientation: 'h', x: 0.5, xanchor: 'center', y: -0.02, font: { size: 10 } },
+      legend: { x: 0.5, xanchor: 'center', y: -0.02, yanchor: 'top' },
     });
   }
 
@@ -273,14 +344,14 @@
         title: { text: 'P', side: 'right' },
         thickness: 10,
         len: 0.72,
-        tickfont: { size: 9, color: '#8ca0bb' },
+        tickfont: { size: MIN_FONT_SIZE, color: '#8ca0bb' },
         outlinewidth: 0,
       },
     }], {
-      height: 620,
-      margin: { l: 144, r: 34, t: 8, b: 154 },
-      xaxis: { type: 'category', tickangle: -48, tickfont: { size: 8.5 }, automargin: false },
-      yaxis: { type: 'category', tickfont: { size: 8.5 }, autorange: 'reversed', automargin: false },
+      height: 680,
+      margin: { l: 52, r: 70, t: 8, b: 44 },
+      xaxis: { type: 'category', tickangle: -65 },
+      yaxis: { type: 'category', autorange: 'reversed' },
     });
 
     const piSorted = m.distribucion_estacionaria.slice().sort((a, b) => b.pi - a.pi);
@@ -295,13 +366,14 @@
       marker: { color: piY.map((_, i) => piColors[i % piColors.length]) },
       text: piX.map((v) => fmtPct(v * 100, 2)),
       textposition: 'outside',
-      textfont: { size: 9, color: '#8ca0bb' },
+      constraintext: 'none',
+      cliponaxis: false,
+      textfont: { size: MIN_FONT_SIZE, color: '#8ca0bb' },
       hovertemplate: '<b>%{y}</b><br>π = %{x:.6f}<extra></extra>',
     }], {
-      height: 430,
-      margin: { l: 142, r: 62, t: 8, b: 36 },
+      height: 460,
+      margin: { l: 52, r: 72, t: 8, b: 36 },
       xaxis: { tickformat: '.2f', rangemode: 'tozero' },
-      yaxis: { automargin: false, tickfont: { size: 9.5 } },
       showlegend: false,
     });
 
@@ -464,7 +536,7 @@
             'border-color': '#3fb950',
             'label': 'data(label)',
             'color': '#dbe7f5',
-            'font-size': 7,
+            'font-size': MIN_FONT_SIZE,
             'font-family': 'Cascadia Code, Consolas, monospace',
             'text-valign': 'bottom',
             'text-margin-y': 4,
@@ -506,6 +578,14 @@
     });
     window.cy = cyInstance;
 
+    function updateNodeLabelSize() {
+      const size = Math.max(MIN_FONT_SIZE, Math.ceil(MIN_FONT_SIZE / cyInstance.zoom()));
+      cyInstance.nodes().style('font-size', size);
+    }
+
+    cyInstance.on('zoom', updateNodeLabelSize);
+    updateNodeLabelSize();
+
     cyInstance.on('tap', 'node', (evt) => selectNode(evt.target.id(), true));
     cyInstance.on('tap', (evt) => {
       if (evt.target === cyInstance) clearFocus();
@@ -540,6 +620,7 @@
       cyInstance.elements().remove();
       cyInstance.add(built.elements);
       applyLayout();
+      updateNodeLabelSize();
       clearFocus();
     }
 
@@ -696,15 +777,15 @@
         extraHtml =
           '<div class="detail-stat"><div class="label">Pronóstico SARIMA</div><div class="value" style="color:#bc8cff">' + fmtInt(Math.round(p.sarima)) + '</div></div>' +
           '<div class="detail-stat"><div class="label">Error puntual |eₜ|</div><div class="value">' + fmtInt(Math.round(err)) + ' (' + fmtPct(errPct, 2) + ')</div></div>' +
-          '<div class="detail-stat"><div class="label">Banda IC 95%</div><div class="value" style="font-size:11px">' + fmtInt(Math.round(p.ic95_inf)) + ' – ' + fmtInt(Math.round(p.ic95_sup)) + '</div></div>' +
+          '<div class="detail-stat"><div class="label">Banda IC 95%</div><div class="value">' + fmtInt(Math.round(p.ic95_inf)) + ' – ' + fmtInt(Math.round(p.ic95_sup)) + '</div></div>' +
           '<div class="detail-stat"><div class="label">Validación IC</div><div class="value">' + (in95 ? '<span class="badge green">✓ Dentro de IC 95%</span>' : '<span class="badge orange">⚠ Fuera de IC 95%</span>') + '</div></div>' +
           '<div class="detail-stat"><div class="label">ARIMA no estacional</div><div class="value">' + fmtInt(Math.round(p.arima)) + '</div></div>' +
           '<div class="detail-stat"><div class="label">Naive estacional</div><div class="value">' + fmtInt(Math.round(p.naive)) + '</div></div>';
       } else {
         extraHtml =
           '<div class="detail-stat"><div class="label">Fase</div><div class="value"><span class="badge green">Entrenamiento</span></div></div>' +
-          '<div class="detail-stat"><div class="label">Rol en el modelo</div><div class="value" style="font-size:11px;color:#8ca0bb">Estimación de parámetros (144 h)</div></div>' +
-          '<div class="detail-stat"><div class="label">Ajuste SARIMA</div><div class="value" style="font-size:11px;color:#8ca0bb">In-sample (burn-in 24h + diff)</div></div>';
+          '<div class="detail-stat"><div class="label">Rol en el modelo</div><div class="value" style="color:#8ca0bb">Estimación de parámetros (144 h)</div></div>' +
+          '<div class="detail-stat"><div class="label">Ajuste SARIMA</div><div class="value" style="color:#8ca0bb">In-sample (burn-in 24h + diff)</div></div>';
       }
 
       detailEl.innerHTML =
@@ -818,11 +899,10 @@
           hoverformat: '%d %b %H:%M',
         },
         yaxis: {
-          title: { text: 'Eventos por hora', font: { size: 10, color: '#8ca0bb' } },
+          title: { text: 'Eventos por hora', font: { size: MIN_FONT_SIZE, color: '#8ca0bb' } },
           range: [136000, 178000],
         },
         hovermode: 'x unified',
-        legend: { orientation: 'h', x: 0, y: 1.16, font: { size: 9.5 } },
         shapes: shapes,
       };
 
@@ -960,7 +1040,7 @@
         margin: { l: 56, r: 18, t: 18, b: 42 },
         xaxis: { type: 'date', tickformat: '%d %b', hoverformat: '%d %b %H:%M' },
         yaxis: {
-          title: { text: 'eₜ (log)', font: { size: 10, color: '#8ca0bb' } },
+          title: { text: 'eₜ (log)', font: { size: MIN_FONT_SIZE, color: '#8ca0bb' } },
           zeroline: true,
           zerolinecolor: 'rgba(255,255,255,0.25)',
           zerolinewidth: 1,
@@ -991,11 +1071,11 @@
         height: 290,
         margin: { l: 48, r: 18, t: 18, b: 42 },
         xaxis: {
-          title: { text: 'Retardo (horas)', font: { size: 10, color: '#8ca0bb' } },
+          title: { text: 'Retardo (horas)', font: { size: MIN_FONT_SIZE, color: '#8ca0bb' } },
           dtick: 4,
         },
         yaxis: {
-          title: { text: 'Autocorrelación', font: { size: 10, color: '#8ca0bb' } },
+          title: { text: 'Autocorrelación', font: { size: MIN_FONT_SIZE, color: '#8ca0bb' } },
           range: [-0.25, 0.25],
           zeroline: true,
           zerolinecolor: 'rgba(255,255,255,0.25)',
@@ -1019,12 +1099,12 @@
           {
             x: 36, y: limit, xref: 'x', yref: 'y',
             text: '+1.96/√n', showarrow: false,
-            font: { size: 9, color: '#f85149' }, yanchor: 'bottom', xanchor: 'right',
+            font: { size: MIN_FONT_SIZE, color: '#f85149' }, yanchor: 'bottom', xanchor: 'right',
           },
           {
             x: 36, y: -limit, xref: 'x', yref: 'y',
             text: '-1.96/√n', showarrow: false,
-            font: { size: 9, color: '#f85149' }, yanchor: 'top', xanchor: 'right',
+            font: { size: MIN_FONT_SIZE, color: '#f85149' }, yanchor: 'top', xanchor: 'right',
           },
         ],
         showlegend: false,
@@ -1104,7 +1184,7 @@
           height: 290,
           margin: { l: 56, r: 18, t: 18, b: 42 },
           xaxis: { type: 'date', tickformat: '%d %b', hoverformat: '%d %b %H:%M' },
-          yaxis: { title: { text: 'log(yₜ)', font: { size: 10, color: '#8ca0bb' } } },
+          yaxis: { title: { text: 'log(yₜ)', font: { size: MIN_FONT_SIZE, color: '#8ca0bb' } } },
           showlegend: false,
         });
         if (btnLevels) btnLevels.className = 'btn primary';
@@ -1136,7 +1216,7 @@
           margin: { l: 56, r: 18, t: 18, b: 42 },
           xaxis: { type: 'date', tickformat: '%d %b', hoverformat: '%d %b %H:%M' },
           yaxis: {
-            title: { text: 'ΔΔ₂₄ log(yₜ)', font: { size: 10, color: '#8ca0bb' } },
+            title: { text: 'ΔΔ₂₄ log(yₜ)', font: { size: MIN_FONT_SIZE, color: '#8ca0bb' } },
             zeroline: true,
             zerolinecolor: 'rgba(255,255,255,0.25)',
           },
@@ -1183,13 +1263,12 @@
         customdata: customdata,
         hovertemplate: '<b>%{y}</b><br>AIC: <b>%{x:.2f}</b><br>Ruido Blanco: %{customdata[0]} (p=%{customdata[2]})<br>Sobrediferenciado: %{customdata[1]}<extra></extra>',
       }], {
-        height: 380,
-        margin: { l: 180, r: 24, t: 16, b: 36 },
+        height: 420,
+        margin: { l: 52, r: 24, t: 16, b: 36 },
         xaxis: {
-          title: { text: 'Criterio AIC (menor es mejor)', font: { size: 10, color: '#8ca0bb' } },
+          title: { text: 'Criterio AIC (menor es mejor)', font: { size: MIN_FONT_SIZE, color: '#8ca0bb' } },
           range: [-546, -537],
         },
-        yaxis: { automargin: true, tickfont: { size: 9.5 } },
         showlegend: false,
       });
     }
@@ -1222,8 +1301,7 @@
         height: 290,
         margin: { l: 56, r: 18, t: 18, b: 42 },
         xaxis: { type: 'date', tickformat: '%H:%M', hoverformat: '%d %b %H:%M' },
-        yaxis: { title: { text: '|yₜ − ŷₜ| (eventos)', font: { size: 10, color: '#8ca0bb' } }, rangemode: 'tozero' },
-        legend: { orientation: 'h', x: 0, y: 1.14, font: { size: 9.5 } },
+        yaxis: { title: { text: '|yₜ − ŷₜ| (eventos)', font: { size: MIN_FONT_SIZE, color: '#8ca0bb' } }, rangemode: 'tozero' },
       });
     }
 
@@ -1281,6 +1359,7 @@
     const img = document.getElementById('lightbox-img');
     const caption = document.getElementById('lightbox-caption');
     const close = document.getElementById('lightbox-close');
+    let trigger = null;
 
     function open(src, text) {
       img.src = src;
@@ -1292,13 +1371,17 @@
     function closeBox() {
       box.classList.remove('open');
       img.src = '';
+      trigger?.focus();
+      trigger = null;
     }
 
     document.addEventListener('click', (ev) => {
-      const target = ev.target.closest('.evidence-card img');
+      const button = ev.target.closest('.evidence-card button');
+      const target = button ? button.querySelector('img') : ev.target.closest('.evidence-card img');
       if (target) {
         const fig = target.closest('figure');
         const cap = fig && fig.querySelector('.caption') ? fig.querySelector('.caption').innerText : target.alt;
+        trigger = button;
         open(target.src, cap);
       }
     });
@@ -1326,10 +1409,6 @@
       showFatal('No se cargaron las librerías locales Plotly o Cytoscape.');
       return;
     }
-
-    document.getElementById('topbar-status-text').textContent = CAP3.validacion.todo_coincide
-      ? 'Resultados validados contra notebooks'
-      : 'Resultados precalculados';
 
     $$('.tab-btn').forEach((btn) => {
       btn.addEventListener('click', () => {

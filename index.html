@@ -19,14 +19,13 @@
       </span>
     </a>
     <nav class="tabs" id="main-nav" aria-label="Secciones del proyecto">
-      <button class="tab-btn active" data-tab="overview" type="button">Overview</button>
+      <button class="tab-btn active" data-tab="overview" type="button">Inicio</button>
       <button class="tab-btn" data-tab="exploracion" type="button">Cap. 3 — Exploración</button>
       <button class="tab-btn" data-tab="markov" type="button">Cap. 3 — Markov</button>
       <button class="tab-btn" data-tab="pagerank" type="button">Cap. 3 — PageRank</button>
       <button class="tab-btn" data-tab="sarima" type="button">Cap. 6 — SARIMA</button>
       <button class="tab-btn" data-tab="sarima-validacion" type="button">Cap. 6 — Validación</button>
     </nav>
-    <div class="topbar-status"><span class="pulse"></span><span id="topbar-status-text">Resultados precalculados</span></div>
   </header>
 
   <main>
@@ -48,8 +47,64 @@
         </div>
       </div>
 
-      <div id="ov-kpis" class="kpi-grid"></div>
-      <p class="chart-note">Los indicadores resumen la hora micro. El detalle de la serie macro y su validación se reparte entre las dos páginas del Capítulo 6.</p>
+      <section class="initial-data" aria-labelledby="initial-title">
+        <div class="section-head">
+          <div>
+            <h2 id="initial-title">Datos iniciales</h2>
+            <p>Evaluación de una hora de actividad pública de GitHub en GH Archive, del 10 de marzo de 2026 de 12:00 a 13:00 UTC.</p>
+          </div>
+        </div>
+
+        <div id="ov-kpis" class="kpi-grid"></div>
+
+        <div class="grid-2">
+          <article class="card">
+            <div class="card-header"><h3 class="card-title">Hallazgos de la muestra</h3></div>
+            <div class="card-body">
+              <dl id="initial-findings" class="fact-list"></dl>
+            </div>
+          </article>
+
+          <article class="card">
+            <div class="card-header"><h3 class="card-title">Estructura y calidad de los datos</h3></div>
+            <div class="card-body">
+              <dl id="initial-quality" class="fact-list"></dl>
+              <p class="chart-note">Cada fila contiene un evento. El campo <code>org_login</code> se registra cuando el evento está asociado a una organización. Los campos de <code>payload</code> disponibles dependen del tipo de evento.</p>
+              <p class="chart-note">Las marcas de tiempo tienen resolución de un segundo. El orden relativo de los eventos que comparten una marca es desconocido.</p>
+            </div>
+          </article>
+        </div>
+
+        <h3 class="initial-figures-title">Gráficos de la evaluación</h3>
+
+        <details class="card initial-details">
+          <summary class="card-header card-title">Valores vacíos y tipos de evento</summary>
+          <div id="initial-types" class="card-body evidence-grid"></div>
+        </details>
+
+        <details class="card initial-details">
+          <summary class="card-header card-title">Usuarios, bots y repositorios</summary>
+          <div id="initial-activity" class="card-body evidence-grid"></div>
+        </details>
+
+        <details class="card initial-details">
+          <summary class="card-header card-title">Actividad por minuto y por segundo</summary>
+          <div id="initial-time" class="card-body evidence-grid"></div>
+        </details>
+
+        <details class="card initial-details">
+          <summary class="card-header card-title">Organizaciones y acciones de los eventos</summary>
+          <div id="initial-org-actions" class="card-body evidence-grid"></div>
+        </details>
+
+        <details class="card initial-details">
+          <summary class="card-header card-title">Envíos de código, ramas, pull requests e issues</summary>
+          <div class="card-body">
+            <p class="initial-figures-note chart-note">En esta muestra, GH Archive omite el número de commits por envío y el tamaño de los pull requests.</p>
+            <div id="initial-payload" class="evidence-grid"></div>
+          </div>
+        </details>
+      </section>
 
       <article class="card">
         <div class="card-header">
@@ -82,7 +137,7 @@
               <div class="fact-value" id="ov-validation-value">—</div>
             </div>
           </div>
-          <p class="chart-note">El overview resume la comparación entre escalas. La exploración, Markov y PageRank viven en las tres páginas del Capítulo 3; el pronóstico y su validación ocupan las dos páginas del Capítulo 6.</p>
+          <p class="chart-note">La exploración, Markov y PageRank se desarrollan en el Capítulo 3. El pronóstico y su validación están en el Capítulo 6.</p>
         </div>
       </article>
 
@@ -133,7 +188,11 @@
             </div>
             <span class="badge blue">16 estados</span>
           </div>
-          <div class="card-body tight"><div id="ov-types" class="chart"></div></div>
+          <div class="card-body tight">
+            <div class="chart-scroll" role="region" aria-label="Frecuencia por tipo de evento" tabindex="0">
+              <div id="ov-types" class="chart"></div>
+            </div>
+          </div>
         </article>
       </div>
 
@@ -193,7 +252,9 @@
             <span class="badge green">Empírica</span>
           </div>
           <div class="card-body tight">
-            <div id="mk-heatmap" class="chart heatmap"></div>
+            <div class="chart-scroll" role="region" aria-label="Matriz de transición" tabindex="0">
+              <div id="mk-heatmap" class="chart heatmap"></div>
+            </div>
             <p class="chart-note">Las filas con una celda dominante son transiciones muy predecibles; las filas repartidas muestran estados que se disuelven en varios destinos. La escala de color es logarítmica para que los valores pequeños sigan siendo visibles.</p>
           </div>
         </article>
@@ -207,7 +268,9 @@
             <span class="badge purple">Largo plazo</span>
           </div>
           <div class="card-body tight">
-            <div id="mk-pi-chart" class="chart tall"></div>
+            <div class="chart-scroll" role="region" aria-label="Distribución estacionaria" tabindex="0">
+              <div id="mk-pi-chart" class="chart tall"></div>
+            </div>
             <div id="mk-detail" class="detail-panel"></div>
             <div id="mk-state-list" class="chips"></div>
             <p class="chart-note">La distribución estacionaria no describe la hora observada, sino el equilibrio de largo plazo de la cadena. Si el proceso se repitiera indefinidamente, estas serían las proporciones esperadas de cada estado.</p>
@@ -469,7 +532,7 @@
             </div>
             <div class="tool-group" style="margin-left: auto;">
               <span id="sa-anim-status" class="badge green">Estático (Completo)</span>
-              <span id="sa-anim-clock" class="mono" style="font-size:12px;color:#79c0ff;">168 / 168 h (Semana completa)</span>
+              <span id="sa-anim-clock" class="mono" style="color:#79c0ff;">168 / 168 h (Semana completa)</span>
             </div>
           </div>
           <div id="sa-forecast" class="chart tall" style="min-height: 500px;"></div>
@@ -604,7 +667,9 @@
             <span class="badge green">AIC vs Parsimonia</span>
           </div>
           <div class="card-body tight">
-            <div id="sa-val-models-chart" class="chart" style="min-height: 380px;"></div>
+            <div class="chart-scroll" role="region" aria-label="Comparación de modelos por AIC" tabindex="0">
+              <div id="sa-val-models-chart" class="chart" style="min-height: 380px;"></div>
+            </div>
             <p class="chart-note">Barras verdes: pasaron los contrastes de Ljung-Box sin sobrediferenciación. Barra violeta: modelo óptimo seleccionado SARIMA(1,1,1)(0,1,1)₂₄ trend=c (menor AIC: -544.92).</p>
           </div>
         </article>
