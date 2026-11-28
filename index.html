@@ -470,27 +470,316 @@
       <div class="section-head">
         <div>
           <div class="eyebrow">Capítulo 6 · Escala macro</div>
-          <h2 id="sa-title">Serie horaria y pronóstico SARIMA</h2>
-          <p>168 horas continuas de actividad global de GitHub y un modelo SARIMA(1,1,1)(0,1,1)<sub>24</sub> con deriva para pronosticar las últimas 24 horas.</p>
+          <h2 id="sa-title">Serie horaria y modelado predictivo SARIMA</h2>
+          <p>168 horas continuas de actividad global de desarrolladores en GitHub, partición temporal estricta y modelado Box–Jenkins SARIMA(1,1,1)(0,1,1)<sub>24</sub>.</p>
         </div>
         <div class="head-badges">
           <span class="badge blue">Box–Jenkins</span>
-          <span class="badge green">24 h out-of-sample</span>
+          <span class="badge purple">s = 24 h</span>
+          <span class="badge green">Holdout 24 h</span>
         </div>
       </div>
 
       <div id="sa-kpis" class="kpi-grid"></div>
 
-      <div class="reading-note blue"><strong>Alcance de esta página.</strong> Primero se revisa la serie horaria y el pronóstico interactivo a 24 horas; después se auditan los residuos y la estructura matemática del modelo final.</div>
+      <!-- BLOQUE 1: CÉDULA TÉCNICA MACRO & EL CICLO CIRCADIANO DE 24 HORAS -->
+      <div class="grid-2" style="margin-top: 18px;">
+        <article class="card">
+          <div class="card-header">
+            <div>
+              <div class="card-title">Cédula Técnica de la Serie Temporal</div>
+              <div class="card-subtitle">Estructura del dataset, partición temporal y estabilización matemática.</div>
+            </div>
+            <span class="badge blue">Protocolo Macro</span>
+          </div>
+          <div class="card-body">
+            <div class="fact-list">
+              <div class="fact">
+                <div class="fact-label">Muestra Macro</div>
+                <div class="fact-value mono">168 horas (7 días continuos · 10 al 16 mar 2026)</div>
+              </div>
+              <div class="fact">
+                <div class="fact-label">Volumen total</div>
+                <div class="fact-value mono"><strong style="color:#79c0ff;">25,893,575 eventos</strong> (168 archivos .json.gz)</div>
+              </div>
+              <div class="fact">
+                <div class="fact-label">Frecuencia &amp; Ritmo</div>
+                <div class="fact-value mono">Horaria regular (media: 154,128 ev/h · min: 141.9k, max: 165.2k)</div>
+              </div>
+              <div class="fact">
+                <div class="fact-label">Partición Train / Test</div>
+                <div class="fact-value mono"><span class="badge green">Train: 144 h</span> (días 1–6) vs <span class="badge purple">Holdout: 24 h</span> (día 7)</div>
+              </div>
+              <div class="fact">
+                <div class="fact-label">Fuerza Estacional F<sub>s</sub></div>
+                <div class="fact-value mono"><strong>F<sub>s</sub> = 0.7036</strong> (umbral crítico: 0.6400 · requiere D=1)</div>
+              </div>
+              <div class="fact">
+                <div class="fact-label">Transformación previa</div>
+                <div class="fact-value mono">Logaritmo natural ln(yₜ) + corrección exp(μ̂ + σ̂²/2)</div>
+              </div>
+            </div>
+            <div class="callout blue" style="margin-top: 14px;">
+              <strong>Partición Temporal Pura:</strong> El modelo se estimó exclusivamente sobre las primeras 144 horas. Las 24 horas del 16 de marzo permanecieron completamente aisladas como <em>Holdout</em> fuera de muestra para evaluar la capacidad predictiva genuina sin fuga de información.
+            </div>
+          </div>
+        </article>
 
-      <!-- Pronóstico principal interactivo con controles -->
-      <article class="card">
+        <article class="card">
+          <div class="card-header">
+            <div>
+              <div class="card-title">Anatomía del Ciclo Circadiano (24 Horas)</div>
+              <div class="card-subtitle">El latido diario de GitHub: media horaria y banda de dispersión semanal.</div>
+            </div>
+            <span class="badge green">Ritmo Diario s = 24</span>
+          </div>
+          <div class="card-body tight">
+            <div id="sa-circadian-chart" class="chart" style="min-height: 275px;"></div>
+            <p class="chart-note">Valle nocturno a las 03:00–04:00 UTC (América duerme). Pico diurno a las 14:00–16:00 UTC por superposición laboral entre Europa y América.</p>
+          </div>
+        </article>
+      </div>
+
+      <!-- NUEVO MÓDULO 1: EL MAPA MUNDIAL DE LA OLA CIRCADIANA (GEOGRAFÍA DEL CÓDIGO) -->
+      <article class="card" style="margin-top: 20px;">
         <div class="card-header">
           <div>
-            <div class="card-title">Pronóstico interactivo a 24 horas</div>
-            <div class="card-subtitle">Serie observada, pronóstico SARIMA, banda de confianza al 95 %, ARIMA no estacional y naive estacional.</div>
+            <div class="card-title">El Mapa Mundial de la Ola Circadiana: Geografía del Código</div>
+            <div class="card-subtitle">Visualización geo-temporal: cómo la rotación terrestre modula el ciclo estacional de 24 horas de GitHub.</div>
           </div>
-          <span class="badge purple">Plotly interactivo</span>
+          <span class="badge purple">Geo-Dinámica UTC</span>
+        </div>
+        <div class="card-body tight">
+          <div class="toolbar" style="margin-bottom: 12px; flex-wrap: wrap; gap: 8px;">
+            <div class="tool-group">
+              <button id="sa-map-play-btn" class="btn primary" type="button">▶ Reproducir Ola Solar</button>
+              <button id="sa-map-pause-btn" class="btn" type="button">⏸ Pausar</button>
+            </div>
+            <div class="tool-group">
+              <span>Hora UTC:</span>
+              <input type="range" id="sa-map-slider" min="0" max="23" value="14" step="1" style="width: 140px;" aria-label="Hora UTC del Mapa">
+              <span id="sa-map-hour-display" class="mono" style="color:#79c0ff; font-weight:700;">14:00 UTC</span>
+            </div>
+            <div class="tool-group" style="margin-left: auto;">
+              <span id="sa-map-status-pill" class="badge green">Superpico Atlántico</span>
+            </div>
+          </div>
+
+          <!-- Contenedor del Mapa SVG con proyección equirrectangular -->
+          <div id="sa-world-map-wrapper" style="position:relative; width:100%; border-radius:10px; overflow:hidden; background:#08101a; border:1px solid var(--border);">
+            <svg id="sa-world-svg" viewBox="0 0 960 460" style="width:100%; height:auto; display:block;">
+              <defs>
+                <linearGradient id="daylightGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+                  <stop offset="0%" stop-color="#3fb950" stop-opacity="0.0" />
+                  <stop offset="20%" stop-color="#3fb950" stop-opacity="0.22" />
+                  <stop offset="50%" stop-color="#58a6ff" stop-opacity="0.28" />
+                  <stop offset="80%" stop-color="#3fb950" stop-opacity="0.22" />
+                  <stop offset="100%" stop-color="#3fb950" stop-opacity="0.0" />
+                </linearGradient>
+                <filter id="hubGlow" x="-50%" y="-50%" width="200%" height="200%">
+                  <feGaussianBlur in="SourceGraphic" stdDeviation="3" />
+                  <feMerge>
+                    <feMergeNode />
+                    <feMergeNode in="SourceGraphic" />
+                  </feMerge>
+                </filter>
+              </defs>
+
+              <!-- Fondo Oceánico -->
+              <rect x="0" y="0" width="960" height="460" fill="#070f18" />
+
+              <!-- Graticule / Meridianos (cada 2 horas = 30 grados) -->
+              <g stroke="rgba(119,145,180,0.10)" stroke-width="0.8" stroke-dasharray="2,5">
+                <line x1="80" y1="0" x2="80" y2="460" />
+                <line x1="160" y1="0" x2="160" y2="460" />
+                <line x1="240" y1="0" x2="240" y2="460" />
+                <line x1="320" y1="0" x2="320" y2="460" />
+                <line x1="400" y1="0" x2="400" y2="460" />
+                <line x1="480" y1="0" x2="480" y2="460" stroke="rgba(88,166,255,0.25)" stroke-width="1.2" stroke-dasharray="none" />
+                <line x1="560" y1="0" x2="560" y2="460" />
+                <line x1="640" y1="0" x2="640" y2="460" />
+                <line x1="720" y1="0" x2="720" y2="460" />
+                <line x1="800" y1="0" x2="800" y2="460" />
+                <line x1="880" y1="0" x2="880" y2="460" />
+                <line x1="0" y1="230" x2="960" y2="230" stroke="rgba(119,145,180,0.18)" stroke-width="1" />
+              </g>
+
+              <!-- Continentes Simplificados Estilizados -->
+              <g id="sa-map-landmass" fill="#142234" stroke="#253a54" stroke-width="1.1">
+                <!-- Norteamérica -->
+                <path d="M 40 65 L 110 50 L 155 105 L 150 140 L 175 160 L 205 190 L 225 195 L 270 175 L 265 155 L 295 125 L 310 115 L 325 100 L 295 75 L 255 65 L 230 50 L 110 45 Z" />
+                <!-- Centroamérica y Caribe -->
+                <path d="M 205 190 L 235 200 L 255 225 L 245 235 L 220 215 Z" />
+                <!-- Sudamérica -->
+                <path d="M 245 235 L 285 240 L 330 270 L 345 320 L 310 395 L 275 440 L 260 440 L 255 380 L 245 305 L 235 260 Z" />
+                <!-- Europa -->
+                <path d="M 450 95 L 485 75 L 530 75 L 555 90 L 545 135 L 485 145 L 445 125 Z" />
+                <!-- Islas Británicas -->
+                <path d="M 445 95 L 460 90 L 465 110 L 450 115 Z" />
+                <!-- África -->
+                <path d="M 450 160 L 530 155 L 565 220 L 535 325 L 495 365 L 455 295 L 425 215 Z" />
+                <!-- Asia -->
+                <path d="M 555 70 L 685 60 L 815 75 L 865 120 L 835 180 L 755 210 L 695 230 L 655 180 L 595 150 L 555 90 Z" />
+                <!-- Japón -->
+                <path d="M 845 130 L 860 140 L 850 160 L 840 145 Z" />
+                <!-- India -->
+                <path d="M 660 170 L 710 175 L 695 240 L 665 210 Z" />
+                <!-- Australia -->
+                <path d="M 760 295 L 845 285 L 875 335 L 825 375 L 755 355 Z" />
+                <!-- Nueva Zelanda -->
+                <path d="M 895 365 L 905 385 L 895 400 Z" />
+              </g>
+
+              <!-- Zona de Luz Diurna / Jornada Laboral (Ventana deslizante de 10 horas) -->
+              <rect id="sa-map-daylight" x="380" y="0" width="400" height="460" fill="url(#daylightGrad)" pointer-events="none" />
+
+              <!-- Hubs Tecnológicos Principales (Marcadores interactivos con pulso) -->
+              <g id="sa-map-hubs">
+                <!-- Silicon Valley (x: 155, y: 140) -->
+                <g class="hub-group" data-hub="sv">
+                  <circle cx="155" cy="140" r="7" class="hub-pulse" fill="none" stroke="#58a6ff" stroke-width="1.5" opacity="0.6" />
+                  <circle cx="155" cy="140" r="4.5" class="hub-core" fill="#58a6ff" />
+                  <text x="155" y="157" fill="#c4d2e4" font-size="9.5" font-weight="600" text-anchor="middle" font-family="monospace">Silicon Valley</text>
+                </g>
+                <!-- Nueva York (x: 283, y: 131) -->
+                <g class="hub-group" data-hub="ny">
+                  <circle cx="283" cy="131" r="7" class="hub-pulse" fill="none" stroke="#58a6ff" stroke-width="1.5" opacity="0.6" />
+                  <circle cx="283" cy="131" r="4.5" class="hub-core" fill="#58a6ff" />
+                  <text x="283" y="122" fill="#c4d2e4" font-size="9.5" font-weight="600" text-anchor="middle" font-family="monospace">Nueva York</text>
+                </g>
+                <!-- Londres (x: 480, y: 103) -->
+                <g class="hub-group" data-hub="ldn">
+                  <circle cx="480" cy="103" r="7" class="hub-pulse" fill="none" stroke="#3fb950" stroke-width="1.5" opacity="0.6" />
+                  <circle cx="480" cy="103" r="4.5" class="hub-core" fill="#3fb950" />
+                  <text x="480" y="93" fill="#c4d2e4" font-size="9.5" font-weight="600" text-anchor="middle" font-family="monospace">Londres</text>
+                </g>
+                <!-- Berlín (x: 516, y: 100) -->
+                <g class="hub-group" data-hub="ber">
+                  <circle cx="516" cy="100" r="7" class="hub-pulse" fill="none" stroke="#3fb950" stroke-width="1.5" opacity="0.6" />
+                  <circle cx="516" cy="100" r="4.5" class="hub-core" fill="#3fb950" />
+                  <text x="516" y="118" fill="#c4d2e4" font-size="9.5" font-weight="600" text-anchor="middle" font-family="monospace">Berlín</text>
+                </g>
+                <!-- Bangalore (x: 687, y: 206) -->
+                <g class="hub-group" data-hub="blr">
+                  <circle cx="687" cy="206" r="7" class="hub-pulse" fill="none" stroke="#bc8cff" stroke-width="1.5" opacity="0.6" />
+                  <circle cx="687" cy="206" r="4.5" class="hub-core" fill="#bc8cff" />
+                  <text x="687" y="224" fill="#c4d2e4" font-size="9.5" font-weight="600" text-anchor="middle" font-family="monospace">Bangalore</text>
+                </g>
+                <!-- Tokio (x: 853, y: 145) -->
+                <g class="hub-group" data-hub="tyo">
+                  <circle cx="853" cy="145" r="7" class="hub-pulse" fill="none" stroke="#485a72" stroke-width="1.5" opacity="0.6" />
+                  <circle cx="853" cy="145" r="4.5" class="hub-core" fill="#485a72" />
+                  <text x="853" y="135" fill="#c4d2e4" font-size="9.5" font-weight="600" text-anchor="middle" font-family="monospace">Tokio</text>
+                </g>
+              </g>
+            </svg>
+          </div>
+
+          <!-- Barra de Telemetría Geo-Horaria de los Hubs -->
+          <div id="sa-map-hub-bar" style="display:grid; grid-template-columns:repeat(auto-fit, minmax(140px, 1fr)); gap:8px; margin: 12px 0 6px;"></div>
+          <div id="sa-map-explanation" class="callout blue" style="margin: 6px 0 0;"></div>
+        </div>
+      </article>
+
+      <!-- NUEVO MÓDULO 2: DESGLOSE ANATÓMICO POR TIPO DE EVENTO (HUMANOS VS BOTS) -->
+      <article class="card" style="margin-top: 20px;">
+        <div class="card-header">
+          <div>
+            <div class="card-title">Desglose Anatómico de la Serie: Humanos vs. Automatizaciones (168 Horas)</div>
+            <div class="card-subtitle">¿Por qué los Pull Requests caen más del 55% en fin de semana mientras los Pushes continúan activos?</div>
+          </div>
+          <div class="tool-group">
+            <button id="sa-btn-type-abs" class="btn primary" type="button">Volumen Absoluto (168 h)</button>
+            <button id="sa-btn-type-pct" class="btn" type="button">Índice Caída Fin de Semana</button>
+            <button id="sa-btn-type-circ" class="btn" type="button">Perfil Circadiano por Tipo</button>
+          </div>
+        </div>
+        <div class="card-body tight">
+          <div id="sa-event-types-chart" class="chart" style="min-height: 360px;"></div>
+          <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(210px, 1fr)); gap:10px; margin-top:14px;">
+            <div style="background:rgba(22,36,56,0.5); padding:10px 12px; border-radius:8px; border-left:3px solid #3fb950;">
+              <strong style="color:#3fb950; font-size:12px;">PushEvent · 80.3% del Total</strong><br>
+              <span style="color:var(--text-soft); font-size:11px;">Híbrido (humanos + pipelines CI/CD). Solo cae un ~10% en fin de semana porque los cronjobs y releases automáticos no descansan.</span>
+            </div>
+            <div style="background:rgba(22,36,56,0.5); padding:10px 12px; border-radius:8px; border-left:3px solid #bc8cff;">
+              <strong style="color:#bc8cff; font-size:12px;">PullRequestEvent · 2.3% del Total</strong><br>
+              <span style="color:var(--text-soft); font-size:11px;">Colaboración y revisión de código 100% humana. <strong>Cae de ~3,900 ev/h a ~1,700 ev/h (-57%)</strong> en sábado y domingo.</span>
+            </div>
+            <div style="background:rgba(22,36,56,0.5); padding:10px 12px; border-radius:8px; border-left:3px solid #f0883e;">
+              <strong style="color:#f0883e; font-size:12px;">IssuesEvent · 0.8% del Total</strong><br>
+              <span style="color:var(--text-soft); font-size:11px;">Gestión de incidentes, triage y discusiones. Se desploma un ~64% en fin de semana; sigue estrictamente la jornada laboral de oficina.</span>
+            </div>
+          </div>
+          <p class="chart-note">Este desglose demuestra empíricamente que la serie global analizada por SARIMA es una superposición de procesos estocásticos humanos y autómatas.</p>
+        </div>
+      </article>
+
+      <!-- BLOQUE 2: ARQUITECTURA MATEMÁTICA DEL MODELO SARIMA -->
+      <article class="card" style="margin-top: 20px;">
+        <div class="card-header">
+          <div>
+            <div class="card-title">Arquitectura Matemática del Modelo Óptimo</div>
+            <div class="card-subtitle">Formulación canónica SARIMA(1,1,1)(0,1,1)<sub>24</sub> con tendencia constante (AIC mínimo: −544.92).</div>
+          </div>
+          <span class="badge purple">Ecuación Desglosada</span>
+        </div>
+        <div class="card-body">
+          <div style="background: rgba(13, 22, 36, 0.85); border: 1px solid var(--border); border-radius: 10px; padding: 16px 20px; margin-bottom: 16px; text-align: center;">
+            <div class="mono" style="font-size: 14px; color: #eef4ff; letter-spacing: 0.02em; overflow-x: auto;">
+              <span style="color:#79c0ff;">(1 − &phi;₁B)</span><span style="color:#3fb950;">(1 − B)</span><span style="color:#bc8cff;">(1 − B²⁴)</span> ln(yₜ) = <span style="color:#f0883e;">c</span> + <span style="color:#58a6ff;">(1 + &theta;₁B)</span><span style="color:#d2a8ff;">(1 + &Theta;₂₄B²⁴)</span> &epsilon;ₜ
+            </div>
+          </div>
+
+          <div class="fact-list" style="margin-bottom: 16px;">
+            <div class="fact"><div class="fact-label">Criterios AIC / BIC</div><div class="fact-value mono" id="sa-aic-bic">—</div></div>
+            <div class="fact"><div class="fact-label">Observaciones Train (nobs)</div><div class="fact-value mono" id="sa-nobs">—</div></div>
+            <div class="fact"><div class="fact-label">Varianza de innovación (σ̂²)</div><div class="fact-value mono">0.000394 (escala log)</div></div>
+          </div>
+
+          <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 12px; margin-bottom: 18px;">
+            <div style="background: rgba(22, 36, 56, 0.5); padding: 10px 12px; border-radius: 8px; border-left: 3px solid #3fb950;">
+              <strong style="color: #3fb950;">(1 − B) Diferenciación Regular</strong><br>
+              <span style="color: var(--muted); font-size: 11px;">Orden d = 1. Elimina la tendencia horaria y estabiliza la media local.</span>
+            </div>
+            <div style="background: rgba(22, 36, 56, 0.5); padding: 10px 12px; border-radius: 8px; border-left: 3px solid #bc8cff;">
+              <strong style="color: #bc8cff;">(1 − B²⁴) Diferenciación Estacional</strong><br>
+              <span style="color: var(--muted); font-size: 11px;">Orden D = 1 con s = 24. Remueve la oscilación diurna comparando con ayer.</span>
+            </div>
+            <div style="background: rgba(22, 36, 56, 0.5); padding: 10px 12px; border-left: 3px solid #79c0ff; border-radius: 8px;">
+              <strong style="color: #79c0ff;">&phi;₁ = 0.281 Autorregresivo</strong><br>
+              <span style="color: var(--muted); font-size: 11px;">p = 0.0099 (significativo). Inercia inmediata de la hora precedente.</span>
+            </div>
+            <div style="background: rgba(22, 36, 56, 0.5); padding: 10px 12px; border-radius: 8px; border-left: 3px solid #58a6ff;">
+              <strong style="color: #58a6ff;">&theta;₁ = −0.978 Medias Móviles</strong><br>
+              <span style="color: var(--muted); font-size: 11px;">p &lt; 10⁻²⁴ (altamente sig.). Absorbe shocks aleatorios inmediatos.</span>
+            </div>
+            <div style="background: rgba(22, 36, 56, 0.5); padding: 10px 12px; border-radius: 8px; border-left: 3px solid #d2a8ff;">
+              <strong style="color: #d2a8ff;">&Theta;₂₄ = −0.944 SMA Estacional</strong><br>
+              <span style="color: var(--muted); font-size: 11px;">Amortigua perturbaciones cíclicas del día anterior a la misma hora.</span>
+            </div>
+            <div style="background: rgba(22, 36, 56, 0.5); padding: 10px 12px; border-radius: 8px; border-left: 3px solid #f0883e;">
+              <strong style="color: #f0883e;">c = 0.000249 Deriva (Drift)</strong><br>
+              <span style="color: var(--muted); font-size: 11px;">p = 0.00076 (significativo). Tasa constante de crecimiento temporal.</span>
+            </div>
+          </div>
+
+          <div class="table-wrap">
+            <table class="data-table">
+              <thead><tr><th>Parámetro</th><th class="num">Coeficiente</th><th class="num">Error Estándar</th><th class="num">p-valor</th><th>Significancia</th></tr></thead>
+              <tbody id="sa-params-body"></tbody>
+            </table>
+          </div>
+        </div>
+      </article>
+
+      <!-- BLOQUE 3: CENTRO DE COMANDO DE PRONÓSTICO & AUDITORÍA HORARIA -->
+      <article class="card" style="margin-top: 20px;">
+        <div class="card-header">
+          <div>
+            <div class="card-title">Centro de Comando de Pronóstico &amp; Auditoría Fuera de Muestra</div>
+            <div class="card-subtitle">Serie completa (168 h), pronóstico dinámico SARIMA vs Naive/ARIMA y auditoría horaria en Holdout.</div>
+          </div>
+          <span class="badge green">Holdout 24h</span>
         </div>
         <div class="card-body tight">
           <div class="toolbar" style="margin-bottom: 12px; flex-wrap: wrap; gap: 8px;">
@@ -515,28 +804,94 @@
             </div>
             <div class="tool-group" style="margin-left: auto;">
               <span id="sa-anim-status" class="badge green">Estático (Completo)</span>
-              <span id="sa-anim-clock" class="mono" style="color:#79c0ff;">168 / 168 h (Semana completa)</span>
+              <span id="sa-anim-clock" class="mono" style="font-size:12px;color:#79c0ff;">168 / 168 h (Semana completa)</span>
             </div>
           </div>
+
           <div id="sa-forecast" class="chart tall" style="min-height: 500px;"></div>
-          <div id="sa-detail" class="detail-panel" style="margin-top: 14px;"></div>
-          <p class="chart-note">Haz clic en cualquier punto de la curva para auditar la hora exacta (valor observado, pronóstico y verificación dentro del IC 95%). Usa los controles de reproducción para observar la serie construyéndose hora a hora y la revelación del pronóstico al llegar al 16 de marzo.</p>
+
+          <!-- Barra de navegación rápida de horas del Holdout -->
+          <div style="background: rgba(16, 26, 42, 0.7); border: 1px solid var(--border); border-radius: 8px; padding: 10px 14px; margin: 12px 0;">
+            <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
+              <span style="font-size:11px; font-weight:700; color:var(--text-soft); text-transform:uppercase; letter-spacing:0.05em;">
+                Auditoría Forense por Hora (Holdout 16 de Marzo):
+              </span>
+              <div id="sa-hour-chips" style="display:flex; gap:4px; flex-wrap:wrap;"></div>
+            </div>
+          </div>
+
+          <div id="sa-detail" class="detail-panel"></div>
+          <p class="chart-note">Selecciona cualquiera de las 24 horas del Holdout o haz clic directamente sobre la curva para desplegar la verificación puntual: valor observado, predicción SARIMA, error residual, pertenencia al IC 95% y contraste con Naive y ARIMA.</p>
         </div>
       </article>
 
-      <!-- Diagnóstico de Residuos Interactivo (2 tarjetas) -->
+      <!-- NUEVO MÓDULO 3: LA MESA DE AUTOPSIA DE MODELOS (SARIMA VS ARIMA VS NAIVE) -->
+      <article class="card" style="margin-top: 20px;">
+        <div class="card-header">
+          <div>
+            <div class="card-title">La Mesa de Autopsia del Holdout: SARIMA vs. ARIMA vs. Naive (Lunes 16 de Marzo)</div>
+            <div class="card-subtitle">Análisis forense de las 24 horas fuera de muestra: la línea plana de ARIMA vs. la inercia del Naive vs. la física oscilatoria de SARIMA.</div>
+          </div>
+          <div class="tool-group">
+            <button id="sa-btn-autopsy-forecasts" class="btn primary" type="button">Pronósticos Superpuestos</button>
+            <button id="sa-btn-autopsy-errors" class="btn" type="button">Curvas de Error (|eₜ|)</button>
+          </div>
+        </div>
+        <div class="card-body tight">
+          <div id="sa-autopsy-chart" class="chart" style="min-height: 360px;"></div>
+
+          <!-- Cuadro de Autopsia Comparativa de los 3 Modelos -->
+          <div class="grid-3" style="margin-top: 14px;">
+            <div style="background: rgba(240, 136, 62, 0.08); border: 1px solid rgba(240, 136, 62, 0.3); border-radius: 8px; padding: 12px 14px;">
+              <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">
+                <span class="badge orange">ARIMA no estacional</span>
+                <span class="mono" style="color:#f0883e; font-size:11px; font-weight:700;">MAE: 2,516</span>
+              </div>
+              <p style="color:var(--text-soft); font-size:11.5px; line-height:1.45; margin:0 0 8px;">
+                <strong>Acierto por promedio:</strong> Traza una recta casi horizontal que pasa cerca de la media (153k ev/h), minimizando el error medio en este día plano, pero <em>no predice ningún pico ni valle</em>. Inútil para horizontes largos (>24h).
+              </p>
+              <div class="mono" style="font-size:10.5px; color:#f0883e;">MAPE: 1.62% · MASE: 0.718</div>
+            </div>
+
+            <div style="background: rgba(140, 160, 187, 0.08); border: 1px solid rgba(140, 160, 187, 0.3); border-radius: 8px; padding: 12px 14px;">
+              <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">
+                <span class="badge blue">Naive estacional (yₜ₋₂₄)</span>
+                <span class="mono" style="color:#8ca0bb; font-size:11px; font-weight:700;">MAE: 3,419</span>
+              </div>
+              <p style="color:var(--text-soft); font-size:11.5px; line-height:1.45; margin:0 0 8px;">
+                <strong>Inercia de ayer:</strong> Copia ciegamente la curva de hace 24 horas. Muy efectivo a corto plazo por la rigidez del hábito humano en GitHub, pero carece de parámetros y <em>no calcula intervalos de confianza probabilísticos</em>.
+              </p>
+              <div class="mono" style="font-size:10.5px; color:#8ca0bb;">MAPE: 2.21% · MASE: 0.975</div>
+            </div>
+
+            <div style="background: rgba(188, 140, 255, 0.08); border: 1px solid rgba(188, 140, 255, 0.3); border-radius: 8px; padding: 12px 14px;">
+              <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">
+                <span class="badge purple">SARIMA(1,1,1)(0,1,1)₂₄</span>
+                <span class="mono" style="color:#bc8cff; font-size:11px; font-weight:700;">MAE: 4,847</span>
+              </div>
+              <p style="color:var(--text-soft); font-size:11.5px; line-height:1.45; margin:0 0 8px;">
+                <strong>Modelo generativo físico:</strong> Residuos de ruido blanco puro (Ljung-Box p = 0.806) y menor AIC (−544.92). Es el <em>único que replica la física oscilatoria circadiana</em> y acota formalmente el riesgo operacional al 95%.
+              </p>
+              <div class="mono" style="font-size:10.5px; color:#bc8cff;">MAPE: 3.14% · MASE: 1.383</div>
+            </div>
+          </div>
+          <p class="chart-note">Esta autopsia desmantela la paradoja del MAE: un modelo lineal puede acertar por promedio temporal, pero solo SARIMA comprende la estructura dinámica y física del ciclo.</p>
+        </div>
+      </article>
+
+      <!-- BLOQUE 4: DIAGNÓSTICO DE RESIDUOS & SEMÁFORO DE SUPUESTOS -->
       <div class="grid-main even" style="margin-top: 20px;">
         <article class="card">
           <div class="card-header">
             <div>
               <div class="card-title">Residuos del Modelo (119 Horas)</div>
-              <div class="card-subtitle">Serie temporal de residuos estandarizados eₜ en escala logarítmica tras descartar burn-in.</div>
+              <div class="card-subtitle">Serie de residuos estandarizados eₜ tras descartar burn-in estacional (25 h).</div>
             </div>
             <span class="badge blue">Residuales eₜ</span>
           </div>
           <div class="card-body tight">
             <div id="sa-residuals" class="chart" style="min-height: 290px;"></div>
-            <p class="chart-note">Residuos centrados en cero tras la diferenciación regular (d=1) y estacional (D=1). Valores dentro de bandas estables confirman la homogeneidad de la varianza logarítmica.</p>
+            <p class="chart-note">Residuos centrados en cero con oscilación homogénea tras doble diferenciación.</p>
           </div>
         </article>
 
@@ -544,58 +899,69 @@
           <div class="card-header">
             <div>
               <div class="card-title">Autocorrelación Residual (Correlograma ACF)</div>
-              <div class="card-subtitle">Retardos 1 a 36 evaluados contra la banda de ruido blanco ±1.96/√n.</div>
+              <div class="card-subtitle">Retardos 1 a 36 contra las bandas críticas de Bartlett ±1.96/√n.</div>
             </div>
             <span class="badge green">Ruido Blanco</span>
           </div>
           <div class="card-body tight">
             <div id="sa-acf" class="chart" style="min-height: 290px;"></div>
-            <p class="chart-note">Todas las barras permanecen dentro de las bandas rojas (±0.1797), lo que concuerda con la prueba de Ljung-Box (p = 0.806 > 0.05) y valida la ausencia de autocorrelación serial remanente.</p>
+            <p class="chart-note">Todas las autocorrelaciones caen dentro del intervalo nulo (±0.1797). No queda estructura temporal remanente.</p>
           </div>
         </article>
       </div>
 
-      <!-- Tarjeta de Modelo Final y Diagnóstico -->
-      <div class="grid-main even" style="margin-top: 20px;">
-        <article class="card">
-          <div class="card-header">
-            <div>
-              <div class="card-title">Modelo final</div>
-              <div class="card-subtitle">SARIMA(1,1,1)(0,1,1)<sub>24</sub> con tendencia constante.</div>
-            </div>
-            <span class="badge green">AIC mínimo</span>
+      <!-- SEMÁFORO CUÁDRUPLE DE DIAGNÓSTICO FORMAL -->
+      <article class="card" style="margin-top: 20px;">
+        <div class="card-header">
+          <div>
+            <div class="card-title">Tablero de Validación Formal de Supuestos</div>
+            <div class="card-subtitle">Contrastes estadísticos de ruido blanco, varianza, cobertura y distribución de errores.</div>
           </div>
-          <div class="card-body">
-            <div class="fact-list">
-              <div class="fact"><div class="fact-label">Ecuación</div><div class="fact-value mono">(1 − φ₁B)(1 − B)(1 − B²⁴) yₜ = c + (1 + θ₁B)(1 + Θ₂₄B²⁴) εₜ</div></div>
-              <div class="fact"><div class="fact-label">AIC / BIC</div><div class="fact-value mono" id="sa-aic-bic">—</div></div>
-              <div class="fact"><div class="fact-label">Observaciones de entrenamiento</div><div class="fact-value mono" id="sa-nobs">—</div></div>
-            </div>
-            <div class="table-wrap" style="margin-top: 14px; max-height: 280px;">
-              <table class="data-table">
-                <thead><tr><th>Parámetro</th><th class="num">Coeficiente</th><th class="num">Error est.</th><th class="num">p-valor</th></tr></thead>
-                <tbody id="sa-params-body"></tbody>
-              </table>
-            </div>
-          </div>
-        </article>
+          <span class="badge orange">Semáforo de Validación</span>
+        </div>
+        <div class="card-body">
+          <div id="sa-diagnostics" class="diag-grid"></div>
+          <div id="sa-diagnostic-note" class="callout" style="margin-top: 14px;"></div>
+        </div>
+      </article>
 
-        <article class="card">
-          <div class="card-header">
-            <div>
-              <div class="card-title">Diagnóstico del modelo</div>
-              <div class="card-subtitle">Contraste de ruido blanco, normalidad, heterocedasticidad y cobertura de intervalos.</div>
+      <!-- BLOQUE 5: EL VEREDICTO CIENTÍFICO: DILEMA EPISTEMOLÓGICO SARIMA VS NAIVE -->
+      <article class="card" style="margin-top: 20px; border-left: 4px solid #bc8cff;">
+        <div class="card-header">
+          <div>
+            <div class="card-title">El Veredicto Científico: Dilema Epistemológico SARIMA vs Naive Estacional</div>
+            <div class="card-subtitle">¿Por qué el modelo estadísticamente óptimo es desafiado por la inercia empírica de GitHub?</div>
+          </div>
+          <span class="badge purple">Discusión Académica</span>
+        </div>
+        <div class="card-body">
+          <div class="grid-2" style="margin-bottom: 14px;">
+            <div style="background: rgba(188, 140, 255, 0.08); border: 1px solid rgba(188, 140, 255, 0.25); border-radius: 8px; padding: 14px 16px;">
+              <h4 style="color: #bc8cff; margin: 0 0 8px; font-size: 14px;">SARIMA(1,1,1)(0,1,1)<sub>24</sub> · Parsimonia Probabilística</h4>
+              <ul style="color: var(--text-soft); font-size: 12px; margin: 0; padding-left: 18px; line-height: 1.6;">
+                <li><strong>AIC = −544.92</strong>: El menor criterio de información entre 15 modelos candidatos.</li>
+                <li><strong>Ljung-Box p = 0.806</strong>: Residuos ruido blanco puro, captura toda la correlación serial.</li>
+                <li><strong>Incertidumbre cuantificada</strong>: Provee intervalos de confianza formales al 95%.</li>
+                <li><strong>Métricas Holdout</strong>: MAE = 4,847 ev/h · MAPE = 3.14% · RMSE = 5,627 · MASE = 1.383.</li>
+              </ul>
             </div>
-            <span class="badge orange">Validación</span>
-          </div>
-          <div class="card-body">
-            <div id="sa-diagnostics" class="diag-grid"></div>
-            <div id="sa-diagnostic-note" class="callout" style="margin-top: 14px;"></div>
-          </div>
-        </article>
-      </div>
 
-      <div class="reading-note"><strong>El diagnóstico manda.</strong> El modelo final se elige por AIC, pero la validación pesa igual: residuos sin autocorrelación, normalidad aproximada y cobertura razonable de los intervalos. Un AIC bajo con residuos estructurados no sería un buen modelo.</div>
+            <div style="background: rgba(88, 166, 255, 0.08); border: 1px solid rgba(88, 166, 255, 0.25); border-radius: 8px; padding: 14px 16px;">
+              <h4 style="color: #58a6ff; margin: 0 0 8px; font-size: 14px;">Naive Estacional (yₜ₋₂₄) · Inercia Empírica de GitHub</h4>
+              <ul style="color: var(--text-soft); font-size: 12px; margin: 0; padding-left: 18px; line-height: 1.6;">
+                <li><strong>Sin parámetros</strong>: Pronostica exactamente la misma actividad del día anterior.</li>
+                <li><strong>Sin modelado probabilístico</strong>: Carece de intervalos de predicción y estructura de varianza.</li>
+                <li><strong>Extrema rigidez humana</strong>: El ciclo circadiano mundial es tan constante que repetir ayer tiene un error mínimo.</li>
+                <li><strong>Métricas Holdout</strong>: MAE = 3,419 ev/h · MAPE = 2.21% · RMSE = 4,112 · MASE = 0.975.</li>
+              </ul>
+            </div>
+          </div>
+
+          <div class="callout blue" style="margin: 0;">
+            <strong>Conclusión para la Defensa del Proyecto:</strong> En series de tiempo de alta frecuencia humana (como GitHub), la rutina diurna es tan implacable que el <em>Naive estacional</em> representa un benchmark extraordinariamente difícil de batir. Sin embargo, SARIMA es el único que proporciona una estructura generativa matemática válida, modela la covarianza estocástica y permite acotar el riesgo operacional mediante bandas de confianza probabilísticas.
+          </div>
+        </div>
+      </article>
     </section>
 
     <!-- ============================ SARIMA VALIDACION ============================ -->

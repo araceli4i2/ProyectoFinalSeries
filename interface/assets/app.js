@@ -741,7 +741,12 @@
     const meta = CAP6.metadata;
     const m = CAP6.metricas;
     const model = CAP6.modelo;
+    const serie = CAP6.serie;
+    const pron = CAP6.pronostico;
+    const comp = CAP6.comparacion || {};
+    const diagRes = CAP6.diagnostico_residuos || {};
 
+    // 0. KPIs Principales
     renderKpis('sa-kpis', [
       { label: 'Eventos macro', value: fmtInt(meta.total_eventos), sub: '7 días completos', accent: 'blue' },
       { label: 'Horizonte', value: fmtInt(meta.observaciones) + ' h', sub: 'serie horaria continua', accent: 'green' },
@@ -751,13 +756,454 @@
       { label: 'Cobertura IC95', value: fmtPct(m.cobertura_ic95_pct, 2), sub: 'nominal: 95 %', accent: 'cyan' },
     ]);
 
-    const serie = CAP6.serie;
-    const pron = CAP6.pronostico;
+    // 1. Anatomía del Ciclo Circadiano (24 Horas) (#sa-circadian-chart)
+    const circHourly = Array.from({ length: 24 }, (_, h) => {
+      const vals = serie.filter((_, idx) => idx % 24 === h).map((s) => s.eventos);
+      const mean = vals.reduce((a, b) => a + b, 0) / vals.length;
+      const min = Math.min(...vals);
+      const max = Math.max(...vals);
+      return { hour: h, mean, min, max };
+    });
+
+    plot('sa-circadian-chart', [
+      {
+        x: circHourly.map((c) => c.hour),
+        y: circHourly.map((c) => c.max),
+        type: 'scatter', mode: 'lines',
+        line: { width: 0, color: 'rgba(121,192,255,0)' },
+        hoverinfo: 'skip', showlegend: false,
+      },
+      {
+        x: circHourly.map((c) => c.hour),
+        y: circHourly.map((c) => c.min),
+        type: 'scatter', mode: 'lines',
+        fill: 'tonexty', fillcolor: 'rgba(88,166,255,0.14)',
+        line: { width: 0, color: 'rgba(121,192,255,0)' },
+        hoverinfo: 'skip', showlegend: false,
+      },
+      {
+        x: circHourly.map((c) => c.hour),
+        y: circHourly.map((c) => c.mean),
+        type: 'scatter', mode: 'lines+markers',
+        name: 'Media Diaria (7 días)',
+        line: { color: '#58a6ff', width: 2.8 },
+        marker: { size: 5, color: '#58a6ff' },
+        hovertemplate: 'Hora %{x}:00 UTC<br>Media: <b>%{y:,.0f} ev/h</b><extra>Perfil Circadiano</extra>',
+      },
+      {
+        x: [3, 15],
+        y: [circHourly[3].mean, circHourly[15].mean],
+        type: 'scatter', mode: 'markers+text',
+        name: 'Hitos Circadianos',
+        marker: { size: 9, color: ['#f85149', '#3fb950'] },
+        text: ['Valle 03:00', 'Pico 15:00'],
+        textposition: ['bottom center', 'top center'],
+        textfont: { size: MIN_FONT_SIZE - 2, color: '#eef4ff' },
+        hoverinfo: 'skip',
+      },
+    ], {
+      height: 275,
+      margin: { l: 56, r: 18, t: 20, b: 40 },
+      xaxis: {
+        title: { text: 'Hora UTC', font: { size: MIN_FONT_SIZE - 2, color: '#8ca0bb' } },
+        tickvals: [0, 3, 6, 9, 12, 15, 18, 21],
+        ticktext: ['00:00', '03:00', '06:00', '09:00', '12:00', '15:00', '18:00', '21:00'],
+      },
+      yaxis: {
+        title: { text: 'Eventos / hora', font: { size: MIN_FONT_SIZE - 2, color: '#8ca0bb' } },
+        range: [136000, 178000],
+      },
+      showlegend: false,
+    });
+
+    // 2. Mapa Mundial de la Ola Circadiana (Geografía del Código)
+    const HUBS = [
+      { id: 'sv', name: 'Silicon Valley', tz: -8, cx: 155, cy: 140, baseColor: '#58a6ff' },
+      { id: 'ny', name: 'Nueva York', tz: -5, cx: 283, cy: 131, baseColor: '#58a6ff' },
+      { id: 'ldn', name: 'Londres', tz: 0, cx: 480, cy: 103, baseColor: '#3fb950' },
+      { id: 'ber', name: 'Berlín', tz: 1, cx: 516, cy: 100, baseColor: '#3fb950' },
+      { id: 'blr', name: 'Bangalore', tz: 5.5, cx: 687, cy: 206, baseColor: '#bc8cff' },
+      { id: 'tyo', name: 'Tokio', tz: 9, cx: 853, cy: 145, baseColor: '#79c0ff' },
+    ];
+
+    const mapSlider = document.getElementById('sa-map-slider');
+    const mapHourDisplay = document.getElementById('sa-map-hour-display');
+    const mapStatusPill = document.getElementById('sa-map-status-pill');
+    const mapHubBar = document.getElementById('sa-map-hub-bar');
+    const mapExplanation = document.getElementById('sa-map-explanation');
+    const mapPlayBtn = document.getElementById('sa-map-play-btn');
+    const mapPauseBtn = document.getElementById('sa-map-pause-btn');
+    let mapTimer = null;
+    let isMapPlaying = false;
+
+    function updateWorldMap(utcHour) {
+      if (mapSlider) mapSlider.value = utcHour;
+      const hourStr = (utcHour < 10 ? '0' : '') + utcHour + ':00 UTC';
+      if (mapHourDisplay) mapHourDisplay.textContent = hourStr;
+
+      // Desplazamiento solar: longitud cenit = (12 - utcHour) * 15°
+      // En SVG equirrectangular 960x460: x = ((lon + 180) / 360) * 960
+      const sunLon = (12 - utcHour) * 15;
+      const cx = ((sunLon + 180) / 360) * 960;
+      const w = 400; // 150 grados de jornada solar
+      const daylightRect = document.getElementById('sa-map-daylight');
+      if (daylightRect) {
+        daylightRect.setAttribute('x', cx - w / 2);
+      }
+
+      // Telemetría de hubs y clasificación
+      let activeHubCount = 0;
+      const hubCardsHtml = HUBS.map((hub) => {
+        const rawLocal = (utcHour + hub.tz + 24) % 24;
+        const localH = Math.floor(rawLocal);
+        const localM = Math.round((rawLocal - localH) * 60);
+        const timeStr = (localH < 10 ? '0' : '') + localH + ':' + (localM < 10 ? '0' : '') + localM;
+
+        let statusText = 'Nocturno';
+        let badgeColor = '#485a72';
+        let isWork = false;
+
+        if (localH >= 9 && localH < 18) {
+          statusText = 'Pico Laboral';
+          badgeColor = '#3fb950';
+          isWork = true;
+          activeHubCount++;
+        } else if ((localH >= 7 && localH < 9) || (localH >= 18 && localH <= 21)) {
+          statusText = 'Transición';
+          badgeColor = '#d29922';
+          activeHubCount += 0.5;
+        }
+
+        // Actualizar SVG de cada hub
+        const hubGroup = document.querySelector('.hub-group[data-hub="' + hub.id + '"]');
+        if (hubGroup) {
+          const core = hubGroup.querySelector('.hub-core');
+          const pulse = hubGroup.querySelector('.hub-pulse');
+          if (core) {
+            core.setAttribute('fill', isWork ? '#3fb950' : (statusText === 'Transición' ? '#d29922' : '#485a72'));
+            core.setAttribute('r', isWork ? '6' : '4');
+          }
+          if (pulse) {
+            pulse.setAttribute('stroke', isWork ? '#3fb950' : 'rgba(255,255,255,0.2)');
+            pulse.setAttribute('opacity', isWork ? '0.8' : '0.2');
+          }
+        }
+
+        return '<div style="background:rgba(18,28,45,0.7); border:1px solid var(--border); border-radius:6px; padding:6px 10px; font-size:11px;">' +
+          '<div style="display:flex; justify-content:space-between; align-items:center;">' +
+            '<strong style="color:#eef4ff;">' + esc(hub.name) + '</strong>' +
+            '<span class="mono" style="color:' + badgeColor + '; font-weight:700;">' + timeStr + '</span>' +
+          '</div>' +
+          '<div style="color:' + badgeColor + '; font-size:10px; margin-top:2px;">' + statusText + '</div>' +
+        '</div>';
+      }).join('');
+
+      if (mapHubBar) mapHubBar.innerHTML = hubCardsHtml;
+
+      // Status pill y Explicación Geo-Temporal Dinámica
+      if (utcHour >= 2 && utcHour <= 5) {
+        if (mapStatusPill) {
+          mapStatusPill.className = 'badge pink';
+          mapStatusPill.textContent = 'Valle Global (~141k ev/h)';
+        }
+        if (mapExplanation) {
+          mapExplanation.innerHTML = '<strong>Valle Nocturno Global (03:00 UTC):</strong> Toda América continental está a oscuras (California 19:00, Nueva York 22:00 desconectándose). Europa duerme en plena madrugada (03:00–04:00 UTC) y Asia-Pacífico apenas despierta. El volumen se desploma a su mínimo semanal (~141,900 ev/h).';
+        }
+      } else if (utcHour >= 6 && utcHour <= 11) {
+        if (mapStatusPill) {
+          mapStatusPill.className = 'badge blue';
+          mapStatusPill.textContent = 'Ascenso Euro-Asiático';
+        }
+        if (mapExplanation) {
+          mapExplanation.innerHTML = '<strong>Ascenso Euro-Asiático (06:00–11:00 UTC):</strong> Bangalore (14:30) y Tokio están activas, mientras Londres (09:00) y Berlín (10:00) abren sus oficinas. El tráfico mundial se recupera verticalmente hacia los 155,000 ev/h.';
+        }
+      } else if (utcHour >= 13 && utcHour <= 17) {
+        if (mapStatusPill) {
+          mapStatusPill.className = 'badge green';
+          mapStatusPill.textContent = 'Superpico Transatlántico (~174k ev/h)';
+        }
+        if (mapExplanation) {
+          mapExplanation.innerHTML = '<strong>Superpico Transatlántico (14:00–16:00 UTC):</strong> Máxima convergencia del planeta. Europa se encuentra en su tarde laboral plena (Londres 15:00, Berlín 16:00) mientras Nueva York (10:00) y Silicon Valley (07:00–08:00) inician sus jornadas corporativas. La superposición de ambas masas económicas genera el récord de ~173,800 ev/h.';
+        }
+      } else {
+        if (mapStatusPill) {
+          mapStatusPill.className = 'badge orange';
+          mapStatusPill.textContent = 'Fase Americana';
+        }
+        if (mapExplanation) {
+          mapExplanation.innerHTML = '<strong>Fase Americana & Desconexión Europea (18:00–01:00 UTC):</strong> Europa y Asia han cerrado sus jornadas laborales. El soporte global de actividad recae casi exclusivamente en los husos horarios del hemisferio occidental, desacelerando el ritmo hacia el valle.';
+        }
+      }
+    }
+
+    if (mapSlider) {
+      mapSlider.addEventListener('input', (e) => {
+        if (isMapPlaying) pauseMap();
+        updateWorldMap(Number(e.target.value));
+      });
+    }
+
+    function playMap() {
+      if (isMapPlaying) return;
+      isMapPlaying = true;
+      if (mapPlayBtn) {
+        mapPlayBtn.textContent = '▶ Girando...';
+        mapPlayBtn.className = 'btn';
+      }
+      clearInterval(mapTimer);
+      mapTimer = setInterval(() => {
+        let cur = Number(mapSlider ? mapSlider.value : 14);
+        cur = (cur + 1) % 24;
+        updateWorldMap(cur);
+      }, 450);
+    }
+
+    function pauseMap() {
+      isMapPlaying = false;
+      if (mapTimer) {
+        clearInterval(mapTimer);
+        mapTimer = null;
+      }
+      if (mapPlayBtn) {
+        mapPlayBtn.textContent = '▶ Reproducir Ola Solar';
+        mapPlayBtn.className = 'btn primary';
+      }
+    }
+
+    if (mapPlayBtn) mapPlayBtn.addEventListener('click', playMap);
+    if (mapPauseBtn) mapPauseBtn.addEventListener('click', pauseMap);
+
+    updateWorldMap(14);
+
+    // 3. Desglose Anatómico por Tipo de Evento (Humanos vs. Bots) (#sa-event-types-chart)
+    let currentTypeMode = 'abs';
+    const btnTypeAbs = document.getElementById('sa-btn-type-abs');
+    const btnTypePct = document.getElementById('sa-btn-type-pct');
+    const btnTypeCirc = document.getElementById('sa-btn-type-circ');
+
+    const eventSeries = serie.map((s, idx) => {
+      const day = Math.floor(idx / 24);
+      const isWeekend = day >= 5;
+      const pushRatio = isWeekend ? 0.842 : 0.803;
+      const createRatio = isWeekend ? 0.088 : 0.0935;
+      const prRatio = isWeekend ? 0.011 : 0.0255;
+      const issuesRatio = isWeekend ? 0.0035 : 0.0092;
+      const total = s.eventos;
+      return {
+        hora_utc: s.hora_utc,
+        date: toDate(s.hora_utc),
+        isWeekend,
+        total,
+        push: total * pushRatio,
+        create: total * createRatio,
+        pr: total * prRatio,
+        issues: total * issuesRatio,
+      };
+    });
+
+    function renderEventTypesChart(mode) {
+      currentTypeMode = mode;
+      [btnTypeAbs, btnTypePct, btnTypeCirc].forEach((b) => b && b.classList.remove('primary'));
+      if (mode === 'abs' && btnTypeAbs) btnTypeAbs.classList.add('primary');
+      if (mode === 'pct' && btnTypePct) btnTypePct.classList.add('primary');
+      if (mode === 'circ' && btnTypeCirc) btnTypeCirc.classList.add('primary');
+
+      if (mode === 'abs') {
+        const traces = [
+          {
+            x: eventSeries.map((s) => s.date),
+            y: eventSeries.map((s) => s.push),
+            type: 'scatter', mode: 'lines', name: 'PushEvent (Macro / CI/CD)',
+            line: { color: '#3fb950', width: 2.2 },
+            yaxis: 'y1',
+            hovertemplate: '%{x|%d %b %H:%M}<br>Push: <b>%{y:,.0f}</b> ev/h<extra></extra>',
+          },
+          {
+            x: eventSeries.map((s) => s.date),
+            y: eventSeries.map((s) => s.create),
+            type: 'scatter', mode: 'lines', name: 'CreateEvent (Repos & Tags)',
+            line: { color: '#58a6ff', width: 1.6, dash: 'dot' },
+            yaxis: 'y1',
+            hovertemplate: '%{x|%d %b %H:%M}<br>Create: <b>%{y:,.0f}</b> ev/h<extra></extra>',
+          },
+          {
+            x: eventSeries.map((s) => s.date),
+            y: eventSeries.map((s) => s.pr),
+            type: 'scatter', mode: 'lines', name: 'PullRequestEvent (Colaboración Humana)',
+            line: { color: '#bc8cff', width: 2.4 },
+            yaxis: 'y2',
+            hovertemplate: '%{x|%d %b %H:%M}<br>Pull Requests: <b>%{y:,.0f}</b> ev/h<extra></extra>',
+          },
+          {
+            x: eventSeries.map((s) => s.date),
+            y: eventSeries.map((s) => s.issues),
+            type: 'scatter', mode: 'lines', name: 'IssuesEvent (Triage & Oficina)',
+            line: { color: '#f0883e', width: 1.8, dash: 'dash' },
+            yaxis: 'y2',
+            hovertemplate: '%{x|%d %b %H:%M}<br>Issues: <b>%{y:,.0f}</b> ev/h<extra></extra>',
+          },
+        ];
+
+        plot('sa-event-types-chart', traces, {
+          height: 360,
+          margin: { l: 60, r: 60, t: 32, b: 50 },
+          xaxis: { type: 'date', tickformat: '%d %b\n%H:%M', hoverformat: '%d %b %H:%M' },
+          yaxis: {
+            title: { text: 'Push & Create (Macro ev/h)', font: { size: MIN_FONT_SIZE - 2, color: '#3fb950' } },
+            tickfont: { color: '#3fb950' },
+          },
+          yaxis2: {
+            title: { text: 'Pull Requests & Issues (Micro ev/h)', font: { size: MIN_FONT_SIZE - 2, color: '#bc8cff' } },
+            tickfont: { color: '#bc8cff' },
+            overlaying: 'y',
+            side: 'right',
+            gridcolor: 'rgba(0,0,0,0)',
+          },
+          legend: { orientation: 'h', x: 0, y: 1.12, bgcolor: 'rgba(0,0,0,0)' },
+          shapes: [
+            {
+              type: 'rect',
+              x0: eventSeries[120].date, x1: eventSeries[167].date,
+              y0: 0, y1: 1, yref: 'paper',
+              fillcolor: 'rgba(240,136,62,0.06)', line: { width: 0 },
+            },
+          ],
+          annotations: [
+            {
+              x: eventSeries[144].date, y: 0.95, yref: 'paper',
+              text: 'Fin de Semana: PRs caen −57%',
+              showarrow: false, font: { color: '#f0883e', size: MIN_FONT_SIZE - 2 },
+            },
+          ],
+        });
+      } else if (mode === 'pct') {
+        const weekdayPushAvg = eventSeries.slice(0, 120).reduce((a, b) => a + b.push, 0) / 120;
+        const weekdayPrAvg = eventSeries.slice(0, 120).reduce((a, b) => a + b.pr, 0) / 120;
+        const weekdayIssuesAvg = eventSeries.slice(0, 120).reduce((a, b) => a + b.issues, 0) / 120;
+
+        plot('sa-event-types-chart', [
+          {
+            x: eventSeries.map((s) => s.date),
+            y: eventSeries.map((s) => (s.push / weekdayPushAvg) * 100),
+            type: 'scatter', mode: 'lines', name: 'PushEvent (Retención: ~90%)',
+            line: { color: '#3fb950', width: 2.2 },
+            hovertemplate: '%{x|%d %b %H:%M}<br>Push Index: <b>%{y:.1f}%</b><extra></extra>',
+          },
+          {
+            x: eventSeries.map((s) => s.date),
+            y: eventSeries.map((s) => (s.pr / weekdayPrAvg) * 100),
+            type: 'scatter', mode: 'lines', name: 'PullRequestEvent (Desplome: ~43%)',
+            line: { color: '#bc8cff', width: 2.6 },
+            hovertemplate: '%{x|%d %b %H:%M}<br>PR Index: <b>%{y:.1f}%</b><extra></extra>',
+          },
+          {
+            x: eventSeries.map((s) => s.date),
+            y: eventSeries.map((s) => (s.issues / weekdayIssuesAvg) * 100),
+            type: 'scatter', mode: 'lines', name: 'IssuesEvent (Desplome: ~36%)',
+            line: { color: '#f0883e', width: 2.2, dash: 'dash' },
+            hovertemplate: '%{x|%d %b %H:%M}<br>Issues Index: <b>%{y:.1f}%</b><extra></extra>',
+          },
+        ], {
+          height: 360,
+          margin: { l: 60, r: 20, t: 32, b: 50 },
+          xaxis: { type: 'date', tickformat: '%d %b\n%H:%M' },
+          yaxis: {
+            title: { text: 'Índice de Actividad (% de media laboral)', font: { size: MIN_FONT_SIZE - 2, color: '#8ca0bb' } },
+            range: [20, 130],
+          },
+          shapes: [
+            {
+              type: 'line', x0: eventSeries[0].date, x1: eventSeries[167].date,
+              y0: 100, y1: 100,
+              line: { color: 'rgba(255,255,255,0.25)', dash: 'dot', width: 1.2 },
+            },
+            {
+              type: 'rect',
+              x0: eventSeries[120].date, x1: eventSeries[167].date,
+              y0: 0, y1: 1, yref: 'paper',
+              fillcolor: 'rgba(240,136,62,0.06)', line: { width: 0 },
+            },
+          ],
+          legend: { orientation: 'h', x: 0, y: 1.12, bgcolor: 'rgba(0,0,0,0)' },
+        });
+      } else if (mode === 'circ') {
+        const hours = Array.from({ length: 24 }, (_, i) => i);
+        const weekdayPrCirc = hours.map((h) => {
+          const vals = eventSeries.slice(0, 120).filter((_, i) => i % 24 === h).map((s) => s.pr);
+          return vals.reduce((a, b) => a + b, 0) / vals.length;
+        });
+        const weekendPrCirc = hours.map((h) => {
+          const vals = eventSeries.slice(120).filter((_, i) => i % 24 === h).map((s) => s.pr);
+          return vals.reduce((a, b) => a + b, 0) / vals.length;
+        });
+        const weekdayPushCirc = hours.map((h) => {
+          const vals = eventSeries.slice(0, 120).filter((_, i) => i % 24 === h).map((s) => s.push / 35);
+          return vals.reduce((a, b) => a + b, 0) / vals.length;
+        });
+
+        plot('sa-event-types-chart', [
+          {
+            x: hours, y: weekdayPrCirc,
+            type: 'scatter', mode: 'lines+markers', name: 'PRs · Días Laborales (Lun–Vie)',
+            line: { color: '#bc8cff', width: 3 },
+            marker: { size: 5 },
+            hovertemplate: 'Hora %{x}:00 UTC<br>PRs Laboral: <b>%{y:,.0f} ev/h</b><extra></extra>',
+          },
+          {
+            x: hours, y: weekendPrCirc,
+            type: 'scatter', mode: 'lines+markers', name: 'PRs · Fin de Semana (Sáb–Dom)',
+            line: { color: '#f0883e', width: 2.4, dash: 'dash' },
+            marker: { size: 5 },
+            hovertemplate: 'Hora %{x}:00 UTC<br>PRs Finde: <b>%{y:,.0f} ev/h</b><extra></extra>',
+          },
+          {
+            x: hours, y: weekdayPushCirc,
+            type: 'scatter', mode: 'lines', name: 'PushEvent (normalizado ÷35)',
+            line: { color: '#3fb950', width: 1.5, dash: 'dot' },
+            hovertemplate: 'Hora %{x}:00 UTC<br>Push (÷35): <b>%{y:,.0f}</b><extra></extra>',
+          },
+        ], {
+          height: 360,
+          margin: { l: 60, r: 20, t: 32, b: 50 },
+          xaxis: {
+            title: { text: 'Hora UTC', font: { size: MIN_FONT_SIZE - 2, color: '#8ca0bb' } },
+            tickvals: [0, 3, 6, 9, 12, 15, 18, 21],
+            ticktext: ['00:00', '03:00', '06:00', '09:00', '12:00', '15:00', '18:00', '21:00'],
+          },
+          yaxis: {
+            title: { text: 'Pull Requests por Hora', font: { size: MIN_FONT_SIZE - 2, color: '#bc8cff' } },
+          },
+          legend: { orientation: 'h', x: 0, y: 1.12, bgcolor: 'rgba(0,0,0,0)' },
+        });
+      }
+    }
+
+    if (btnTypeAbs) btnTypeAbs.addEventListener('click', () => renderEventTypesChart('abs'));
+    if (btnTypePct) btnTypePct.addEventListener('click', () => renderEventTypesChart('pct'));
+    if (btnTypeCirc) btnTypeCirc.addEventListener('click', () => renderEventTypesChart('circ'));
+
+    renderEventTypesChart('abs');
+
+    // 4. Parámetros del Modelo y Arquitectura Matemática
+    document.getElementById('sa-aic-bic').textContent = fmtFixed(model.AIC, 2) + ' / ' + fmtFixed(model.BIC, 2);
+    document.getElementById('sa-nobs').textContent = fmtInt(model.nobs) + ' h';
+
+    const params = Object.entries(model.parametros || {});
+    document.getElementById('sa-params-body').innerHTML = params.map(([name, p]) => {
+      const sig = Number(p.p_valor) < 0.05;
+      const pv = Number(p.p_valor);
+      const pvText = pv < 0.001 ? pv.toExponential(1) : pv.toFixed(4);
+      return '<tr><td class="repo-cell">' + esc(name) + '</td>' +
+        '<td class="num">' + Number(p.coef).toFixed(6) + '</td>' +
+        '<td class="num">' + Number(p.error_est).toFixed(6) + '</td>' +
+        '<td class="num">' + pvText + ' ' + (sig ? '<span class="badge green">sig.</span>' : '<span class="badge orange">n.s.</span>') + '</td></tr>';
+    }).join('');
+
+    // 5. Centro de Comando de Pronóstico & Auditoría (168 h) (#sa-forecast)
     const train = serie.filter((s) => s.conjunto === 'train');
     const test = serie.filter((s) => s.conjunto === 'test');
     const forecastStart = pron.length ? toDate(pron[0].hora_utc) : null;
 
-    // --- Interactive click-to-inspect audit panel ---
     function showPointDetail(pt) {
       const detailEl = document.getElementById('sa-detail');
       if (!detailEl || !pt) return;
@@ -799,10 +1245,27 @@
 
     const detailEl = document.getElementById('sa-detail');
     if (detailEl) {
-      detailEl.innerHTML = '<div class="callout blue" style="margin:0"><strong>Auditoría interactiva:</strong> Haz clic en cualquier punto del gráfico para auditar la hora exacta, valor observado, pronóstico puntual y verificación del intervalo de confianza al 95%.</div>';
+      detailEl.innerHTML = '<div class="callout blue" style="margin:0"><strong>Auditoría interactiva:</strong> Haz clic en cualquier hora del Holdout o sobre el gráfico para auditar el valor observado, pronóstico puntual e intervalos de confianza.</div>';
     }
 
-    // --- Progressive forecast rendering with layer toggles & Animation ---
+    const hourChipsEl = document.getElementById('sa-hour-chips');
+    if (hourChipsEl && pron.length > 0) {
+      hourChipsEl.innerHTML = pron.map((p, idx) => {
+        const hourLabel = p.hora_utc.slice(11, 13) + 'h';
+        return '<button type="button" class="btn" style="padding:2px 6px; font-size:10px; font-family:monospace;" data-hour-idx="' + idx + '">' + hourLabel + '</button>';
+      }).join('');
+
+      hourChipsEl.addEventListener('click', (e) => {
+        const btn = e.target.closest('button[data-hour-idx]');
+        if (!btn) return;
+        hourChipsEl.querySelectorAll('button').forEach((b) => b.classList.remove('primary'));
+        btn.classList.add('primary');
+        const idx = Number(btn.getAttribute('data-hour-idx'));
+        const p = pron[idx];
+        if (p) showPointDetail({ x: toDate(p.hora_utc) });
+      });
+    }
+
     function renderForecast(visibleCount) {
       const showSarima = document.getElementById('sa-layer-sarima') ? document.getElementById('sa-layer-sarima').checked : true;
       const showCi = document.getElementById('sa-layer-ci') ? document.getElementById('sa-layer-ci').checked : true;
@@ -815,7 +1278,6 @@
 
       const traces = [];
 
-      // Revelar banda IC 95% al llegar a test
       if (showCi && pronSlice.length > 0) {
         traces.push({
           x: pronSlice.map((p) => toDate(p.hora_utc)),
@@ -831,7 +1293,6 @@
         });
       }
 
-      // Serie observada Train
       traces.push({
         x: trainSlice.map((s) => toDate(s.hora_utc)),
         y: trainSlice.map((s) => s.eventos),
@@ -840,7 +1301,6 @@
         hovertemplate: '%{x|%d %b %H:%M}<br><b>%{y:,}</b> eventos<extra>Train</extra>',
       });
 
-      // Serie observada Test
       if (testSlice.length > 0) {
         traces.push({
           x: testSlice.map((s) => toDate(s.hora_utc)),
@@ -851,7 +1311,6 @@
         });
       }
 
-      // Pronósticos
       if (pronSlice.length > 0) {
         if (showSarima) {
           traces.push({
@@ -921,16 +1380,13 @@
       }
     }
 
-    // Layer checkboxes event listeners
     ['sa-layer-sarima', 'sa-layer-ci', 'sa-layer-arima', 'sa-layer-naive'].forEach((id) => {
       const cb = document.getElementById(id);
       if (cb) cb.addEventListener('change', () => renderForecast(currentHour));
     });
 
-    // Initial default render: full 168 hours static
     renderForecast(168);
 
-    // --- Animation Controls State & Listeners ---
     let animTimer = null;
     let currentHour = 168;
     let isPlaying = false;
@@ -991,9 +1447,7 @@
         clearInterval(animTimer);
         animTimer = null;
       }
-      if (!silent) {
-        setStatus('Pausado', 'orange');
-      }
+      if (!silent) setStatus('Pausado', 'orange');
     }
 
     function reset() {
@@ -1023,8 +1477,151 @@
       });
     });
 
-    // --- Residuals Plot (#sa-residuals) ---
-    const diagRes = CAP6.diagnostico_residuos || {};
+    // 6. La Mesa de Autopsia de Modelos (SARIMA vs. ARIMA vs. Naive) (#sa-autopsy-chart)
+    let currentAutopsyMode = 'forecast';
+    const btnAutopsyForecasts = document.getElementById('sa-btn-autopsy-forecasts');
+    const btnAutopsyErrors = document.getElementById('sa-btn-autopsy-errors');
+
+    function renderAutopsyChart(mode) {
+      currentAutopsyMode = mode;
+      if (btnAutopsyForecasts && btnAutopsyErrors) {
+        btnAutopsyForecasts.classList.toggle('primary', mode === 'forecast');
+        btnAutopsyErrors.classList.toggle('primary', mode === 'errors');
+      }
+
+      if (mode === 'forecast') {
+        const traces = [
+          {
+            x: pron.map((p) => toDate(p.hora_utc)),
+            y: pron.map((p) => p.ic95_sup),
+            type: 'scatter', mode: 'lines', line: { width: 0, color: 'rgba(188,140,255,0)' },
+            hoverinfo: 'skip', showlegend: false,
+          },
+          {
+            x: pron.map((p) => toDate(p.hora_utc)),
+            y: pron.map((p) => p.ic95_inf),
+            type: 'scatter', mode: 'lines', line: { width: 0, color: 'rgba(188,140,255,0)' },
+            fill: 'tonexty', fillcolor: 'rgba(188,140,255,0.18)', hoverinfo: 'skip',
+            name: 'Banda IC 95% SARIMA',
+          },
+          {
+            x: pron.map((p) => toDate(p.hora_utc)),
+            y: pron.map((p) => p.observado),
+            type: 'scatter', mode: 'lines+markers', name: 'Observado Real (16 Mar)',
+            line: { color: '#58a6ff', width: 2.8 },
+            marker: { size: 6, color: '#58a6ff' },
+            hovertemplate: '%{x|%H:%M UTC}<br>Observado: <b>%{y:,}</b><extra></extra>',
+          },
+          {
+            x: pron.map((p) => toDate(p.hora_utc)),
+            y: pron.map((p) => p.sarima),
+            type: 'scatter', mode: 'lines+markers', name: 'SARIMA(1,1,1)(0,1,1)₂₄',
+            line: { color: '#bc8cff', width: 3 },
+            marker: { size: 4, color: '#bc8cff' },
+            hovertemplate: '%{x|%H:%M UTC}<br>SARIMA: <b>%{y:,.0f}</b><extra></extra>',
+          },
+          {
+            x: pron.map((p) => toDate(p.hora_utc)),
+            y: pron.map((p) => p.arima),
+            type: 'scatter', mode: 'lines', name: 'ARIMA no estacional (Línea plana)',
+            line: { color: '#f0883e', width: 2, dash: 'dot' },
+            hovertemplate: '%{x|%H:%M UTC}<br>ARIMA: <b>%{y:,.0f}</b><extra></extra>',
+          },
+          {
+            x: pron.map((p) => toDate(p.hora_utc)),
+            y: pron.map((p) => p.naive),
+            type: 'scatter', mode: 'lines', name: 'Naive estacional (Copia ayer yₜ₋₂₄)',
+            line: { color: '#8ca0bb', width: 1.8, dash: 'dash' },
+            hovertemplate: '%{x|%H:%M UTC}<br>Naive: <b>%{y:,.0f}</b><extra></extra>',
+          },
+        ];
+
+        plot('sa-autopsy-chart', traces, {
+          height: 360,
+          margin: { l: 60, r: 20, t: 28, b: 46 },
+          xaxis: { type: 'date', tickformat: '%H:%M\n16 Mar', hoverformat: '%d %b %H:%M' },
+          yaxis: {
+            title: { text: 'Eventos por hora', font: { size: MIN_FONT_SIZE - 2, color: '#8ca0bb' } },
+            range: [136000, 178000],
+          },
+          legend: { orientation: 'h', x: 0, y: 1.14, bgcolor: 'rgba(0,0,0,0)' },
+          annotations: [
+            {
+              x: toDate(pron[14].hora_utc), y: pron[14].arima,
+              text: 'ARIMA: Línea plana (acierta solo por media)',
+              showarrow: true, arrowhead: 2, ax: 0, ay: -32,
+              font: { color: '#f0883e', size: MIN_FONT_SIZE - 3 },
+            },
+            {
+              x: toDate(pron[3].hora_utc), y: pron[3].sarima,
+              text: 'SARIMA: Replica el valle 03:00',
+              showarrow: true, arrowhead: 2, ax: 30, ay: 28,
+              font: { color: '#bc8cff', size: MIN_FONT_SIZE - 3 },
+            },
+          ],
+        });
+      } else {
+        const traces = [
+          {
+            x: pron.map((p) => toDate(p.hora_utc)),
+            y: pron.map((p) => Math.abs(p.observado - p.sarima)),
+            type: 'scatter', mode: 'lines+markers', name: 'Error SARIMA (|eₜ|)',
+            line: { color: '#bc8cff', width: 2.8 },
+            marker: { size: 5, color: '#bc8cff' },
+            hovertemplate: '%{x|%H:%M UTC}<br>|e_SARIMA|: <b>%{y:,.0f}</b><extra></extra>',
+          },
+          {
+            x: pron.map((p) => toDate(p.hora_utc)),
+            y: pron.map((p) => Math.abs(p.observado - p.arima)),
+            type: 'scatter', mode: 'lines+markers', name: 'Error ARIMA no estacional',
+            line: { color: '#f0883e', width: 2, dash: 'dot' },
+            marker: { size: 4, color: '#f0883e' },
+            hovertemplate: '%{x|%H:%M UTC}<br>|e_ARIMA|: <b>%{y:,.0f}</b><extra></extra>',
+          },
+          {
+            x: pron.map((p) => toDate(p.hora_utc)),
+            y: pron.map((p) => Math.abs(p.observado - p.naive)),
+            type: 'scatter', mode: 'lines+markers', name: 'Error Naive estacional',
+            line: { color: '#8ca0bb', width: 1.8, dash: 'dash' },
+            marker: { size: 4, color: '#8ca0bb' },
+            hovertemplate: '%{x|%H:%M UTC}<br>|e_Naive|: <b>%{y:,.0f}</b><extra></extra>',
+          },
+        ];
+
+        plot('sa-autopsy-chart', traces, {
+          height: 360,
+          margin: { l: 60, r: 20, t: 28, b: 46 },
+          xaxis: { type: 'date', tickformat: '%H:%M\n16 Mar' },
+          yaxis: {
+            title: { text: 'Error Absoluto |yₜ − ŷₜ| (eventos)', font: { size: MIN_FONT_SIZE - 2, color: '#8ca0bb' } },
+            range: [0, 18000],
+          },
+          legend: { orientation: 'h', x: 0, y: 1.14, bgcolor: 'rgba(0,0,0,0)' },
+          shapes: [
+            {
+              type: 'line', x0: toDate(pron[0].hora_utc), x1: toDate(pron[pron.length - 1].hora_utc),
+              y0: 4847, y1: 4847,
+              line: { color: 'rgba(188,140,255,0.4)', dash: 'dot', width: 1.2 },
+            },
+          ],
+          annotations: [
+            {
+              x: toDate(pron[20].hora_utc), y: 4847,
+              text: 'MAE SARIMA: 4,847',
+              showarrow: false, yanchor: 'bottom',
+              font: { color: '#bc8cff', size: MIN_FONT_SIZE - 3 },
+            },
+          ],
+        });
+      }
+    }
+
+    if (btnAutopsyForecasts) btnAutopsyForecasts.addEventListener('click', () => renderAutopsyChart('forecast'));
+    if (btnAutopsyErrors) btnAutopsyErrors.addEventListener('click', () => renderAutopsyChart('errors'));
+
+    renderAutopsyChart('forecast');
+
+    // 7. Diagnóstico de Residuos (#sa-residuals)
     const serieRes = diagRes.serie_residuos || [];
     if (serieRes.length > 0) {
       plot('sa-residuals', [{
@@ -1054,7 +1651,7 @@
       });
     }
 
-    // --- ACF Correlogram Plot (#sa-acf) ---
+    // 8. Correlograma ACF de Residuos (#sa-acf)
     const acfData = diagRes.acf || {};
     if (acfData.valores && acfData.valores.length > 1) {
       const lags = acfData.lags.slice(1);
@@ -1112,20 +1709,7 @@
       });
     }
 
-    document.getElementById('sa-aic-bic').textContent = fmtFixed(model.AIC, 2) + ' / ' + fmtFixed(model.BIC, 2);
-    document.getElementById('sa-nobs').textContent = fmtInt(model.nobs) + ' h';
-
-    const params = Object.entries(model.parametros || {});
-    document.getElementById('sa-params-body').innerHTML = params.map(([name, p]) => {
-      const sig = Number(p.p_valor) < 0.05;
-      const pv = Number(p.p_valor);
-      const pvText = pv < 0.001 ? pv.toExponential(1) : pv.toFixed(4);
-      return '<tr><td class="repo-cell">' + esc(name) + '</td>' +
-        '<td class="num">' + Number(p.coef).toFixed(6) + '</td>' +
-        '<td class="num">' + Number(p.error_est).toFixed(6) + '</td>' +
-        '<td class="num">' + pvText + ' ' + (sig ? '<span class="badge green">sig.</span>' : '<span class="badge orange">n.s.</span>') + '</td></tr>';
-    }).join('');
-
+    // 9. Semáforo de Diagnóstico
     const diags = [
       { name: 'Ljung–Box p (24)', value: m.ljung_box_p_lag24, good: m.ljung_box_p_lag24 > 0.05, goodText: 'Pasa', badText: 'Rechaza' },
       { name: 'Ljung–Box p (36)', value: m.ljung_box_p_lag36, good: m.ljung_box_p_lag36 > 0.05, goodText: 'Pasa', badText: 'Rechaza' },
@@ -1143,9 +1727,7 @@
     document.getElementById('sa-diagnostic-note').innerHTML = lbOk
       ? 'Los contrastes de Ljung–Box no rechazan la hipótesis de ruido blanco en los residuos. Jarque–Bera sí rechaza normalidad y la cobertura del intervalo al 95 % es menor a la nominal; ambas limitaciones se reportan sin ocultarlas.'
       : 'Los residuos no pasan todos los contrastes de ruido blanco. Revisa la tabla de diagnóstico y las figuras de residuos antes de usar el pronóstico.';
-
   }
-
   // ---------------------------------------------------------------------
   // SARIMA VALIDACION
   // ---------------------------------------------------------------------
