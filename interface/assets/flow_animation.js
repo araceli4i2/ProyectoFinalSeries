@@ -120,7 +120,7 @@
           const dName = t.destino.split('/').pop();
           return '<div class="row">' +
             '<span class="name" style="color:#79c0ff">' + esc(sName) + '</span>' +
-            '<span style="color:#8ca0bb;font-size:10px">→</span>' +
+            '<span style="color:#8ca0bb">→</span>' +
             '<span class="name" style="color:#7ee787">' + esc(dName) + '</span>' +
             '<span class="val">' + esc(t.hora || '') + '</span>' +
             '</div>';
@@ -143,7 +143,7 @@
             return '<div class="row">' +
               '<span style="color:#8ca0bb;width:18px">#' + (idx + 1) + '</span>' +
               '<span class="name">' + esc(short) + '</span>' +
-              '<span class="badge green" style="font-size:9.5px;padding:1px 6px">' + item.total + ' ev</span>' +
+              '<span class="badge green" style="padding:1px 6px">' + item.total + ' ev</span>' +
               '</div>';
           }).join('');
         } else {
@@ -155,7 +155,7 @@
           return '<div class="row">' +
             '<span style="color:#8ca0bb;width:18px">#' + (idx + 1) + '</span>' +
             '<span class="name">' + esc(short) + '</span>' +
-            '<span class="badge green" style="font-size:9.5px;padding:1px 6px">' + item.count + ' rec</span>' +
+            '<span class="badge green" style="padding:1px 6px">' + item.count + ' rec</span>' +
             '</div>';
         }).join('');
       }

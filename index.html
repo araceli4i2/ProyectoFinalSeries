@@ -19,14 +19,12 @@
       </span>
     </a>
     <nav class="tabs" id="main-nav" aria-label="Secciones del proyecto">
-      <button class="tab-btn active" data-tab="overview" type="button">Overview</button>
-      <button class="tab-btn" data-tab="exploracion" type="button">Cap. 3 — Exploración</button>
+      <button class="tab-btn active" data-tab="overview" type="button">Inicio</button>
       <button class="tab-btn" data-tab="markov" type="button">Cap. 3 — Markov</button>
       <button class="tab-btn" data-tab="pagerank" type="button">Cap. 3 — PageRank</button>
       <button class="tab-btn" data-tab="sarima" type="button">Cap. 6 — SARIMA</button>
       <button class="tab-btn" data-tab="sarima-validacion" type="button">Cap. 6 — Validación</button>
     </nav>
-    <div class="topbar-status"><span class="pulse"></span><span id="topbar-status-text">Resultados precalculados</span></div>
   </header>
 
   <main>
@@ -36,242 +34,127 @@
         <div class="eyebrow">Observatorio de actividad global</div>
         <h1 id="ov-title">Una hora de GitHub, <span class="gradient-text">dos lentes estocásticas</span></h1>
         <p class="lead">
-          La plataforma integra dos escalas estocásticas complementarias construidas sobre GH Archive: la microescala de una hora (10 de marzo de 2026, 12:00 UTC) con Cadenas de Markov y PageRank, y la macroescala de 168 horas consecutivas (7 días) con un modelo SARIMA estacional. Todos los cálculos y artefactos están precargados y optimizados para exploración fluida en cliente.
+          La interfaz reúne dos escalas complementarias: la microescala de una hora (10 de marzo de 2026, 12:00 UTC)
+          con cadenas de Markov y PageRank, y la macroescala de 168 horas con un modelo SARIMA.
+          Todo se lee desde resultados precalculados; no se ejecuta Python en el navegador.
         </p>
         <div class="hero-meta">
-          <span class="pill green"><span class="dot"></span><strong>161,817</strong> eventos micro</span>
+          <span class="pill"><span class="dot"></span><strong>161,817</strong> eventos micro</span>
           <span class="pill blue"><span class="dot"></span><strong>168 h</strong> serie macro</span>
-          <span class="pill purple"><span class="dot"></span><strong>25,893,575</strong> eventos macro total</span>
-          <span class="pill orange"><span class="dot"></span>GH Archive · 10 al 16 mar 2026</span>
+          <span class="pill purple"><span class="dot"></span><strong>16</strong> tipos de evento</span>
+          <span class="pill orange"><span class="dot"></span>GH Archive · 2026-03-10</span>
         </div>
       </div>
 
-      <div id="ov-kpis" class="kpi-grid"></div>
-      <p class="chart-note">Telemetría consolidada: los primeros cuatro indicadores reflejan la hora micro analizada a profundidad; los dos últimos resumen el ajuste y parsimonia del modelo macro temporal.</p>
+      <section class="initial-data" aria-labelledby="initial-title">
+        <div class="section-head">
+          <div>
+            <h2 id="initial-title">Datos iniciales</h2>
+            <p>Evaluación de una hora de actividad pública de GitHub en GH Archive, del 10 de marzo de 2026 de 12:00 a 13:00 UTC.</p>
+          </div>
+        </div>
 
-      <!-- CÉDULA TÉCNICA DEL DATASET Y PIPELINE -->
+        <div id="ov-kpis" class="kpi-grid"></div>
+
+        <div class="grid-2">
+          <article class="card">
+            <div class="card-header"><h3 class="card-title">Hallazgos de la muestra</h3></div>
+            <div class="card-body">
+              <dl id="initial-findings" class="fact-list"></dl>
+            </div>
+          </article>
+
+          <article class="card">
+            <div class="card-header"><h3 class="card-title">Estructura y calidad de los datos</h3></div>
+            <div class="card-body">
+              <dl id="initial-quality" class="fact-list"></dl>
+              <p class="chart-note">Cada fila contiene un evento. El campo <code>org_login</code> se registra cuando el evento está asociado a una organización. Los campos de <code>payload</code> disponibles dependen del tipo de evento.</p>
+              <p class="chart-note">Las marcas de tiempo tienen resolución de un segundo. El orden relativo de los eventos que comparten una marca es desconocido.</p>
+            </div>
+          </article>
+        </div>
+
+        <h3 class="initial-figures-title">Gráficos de la evaluación</h3>
+
+        <details class="card initial-details">
+          <summary class="card-header card-title">Valores vacíos y tipos de evento</summary>
+          <div id="initial-types" class="card-body evidence-grid"></div>
+        </details>
+
+        <details class="card initial-details">
+          <summary class="card-header card-title">Usuarios, bots y repositorios</summary>
+          <div id="initial-activity" class="card-body evidence-grid"></div>
+        </details>
+
+        <details class="card initial-details">
+          <summary class="card-header card-title">Actividad por minuto y por segundo</summary>
+          <div id="initial-time" class="card-body evidence-grid"></div>
+        </details>
+
+        <details class="card initial-details">
+          <summary class="card-header card-title">Organizaciones y acciones de los eventos</summary>
+          <div id="initial-org-actions" class="card-body evidence-grid"></div>
+        </details>
+
+        <details class="card initial-details">
+          <summary class="card-header card-title">Envíos de código, ramas, pull requests e issues</summary>
+          <div class="card-body">
+            <p class="initial-figures-note chart-note">En esta muestra, GH Archive omite el número de commits por envío y el tamaño de los pull requests.</p>
+            <div id="initial-payload" class="evidence-grid"></div>
+          </div>
+        </details>
+      </section>
+
       <article class="card">
         <div class="card-header">
           <div>
-            <div class="card-title">Cédula Técnica del Dataset y Pipeline de Procesamiento</div>
-            <div class="card-subtitle">Trazabilidad, proveniencia, volumen de almacenamiento y flujo de datos.</div>
+            <div class="card-title">Dos escalas, una misma fuente</div>
+            <div class="card-subtitle">Del evento individual al patrón semanal.</div>
           </div>
-          <span class="badge blue">Data Provenance</span>
+          <span class="badge orange">Diseño</span>
         </div>
         <div class="card-body">
-          <div class="table-wrap" style="margin-bottom: 20px;">
-            <table class="data-table">
-              <thead>
-                <tr>
-                  <th style="width: 22%;">Dimensión Técnica</th>
-                  <th style="width: 39%;">Muestra Micro (1 Hora · Cap. 3)</th>
-                  <th style="width: 39%;">Muestra Macro (168 Horas · Cap. 6)</th>
-                </tr>
-              </thead>
-              <tbody>
-                <tr>
-                  <td><strong>Fuente &amp; Repositorio</strong></td>
-                  <td>GH Archive (<code class="mono">data.gharchive.org</code>)</td>
-                  <td>GH Archive (<code class="mono">data.gharchive.org</code>)</td>
-                </tr>
-                <tr>
-                  <td><strong>Archivos de Origen</strong></td>
-                  <td><code class="mono">2026-03-10-12.json.gz</code> (1 archivo horario)</td>
-                  <td>168 archivos horarios continuos (<code class="mono">2026-03-10-00.json.gz</code> a <code class="mono">2026-03-16-23.json.gz</code>)</td>
-                </tr>
-                <tr>
-                  <td><strong>Peso Comprimido (.json.gz)</strong></td>
-                  <td><strong class="mono" style="color:#7ee787;">27.78 MB</strong> (27,781,082 bytes)</td>
-                  <td><strong class="mono" style="color:#79c0ff;">~4.67 GB</strong> (168 miembros gzip consolidados)</td>
-                </tr>
-                <tr>
-                  <td><strong>Peso Descomprimido (Memoria/Disco)</strong></td>
-                  <td>~190 MB de JSON sin procesar</td>
-                  <td>~32 GB de JSON crudo en disco</td>
-                </tr>
-                <tr>
-                  <td><strong>Eventos Registrados</strong></td>
-                  <td><span class="badge green">161,817 eventos</span></td>
-                  <td><span class="badge blue">25,893,575 eventos</span> (media: 154,128 ev/h)</td>
-                </tr>
-                <tr>
-                  <td><strong>Tiempo de Procesamiento</strong></td>
-                  <td><span class="badge cyan">3.14 s</span> (Parseo vectorizado Pandas 3.0.5)</td>
-                  <td>Conteo streaming de miembros gzip (verificación 24/24 por día)</td>
-                </tr>
-                <tr>
-                  <td><strong>Hash Criptográfico &amp; Control</strong></td>
-                  <td><span class="mono" style="font-size:10px; color:#d2a8ff;" title="SHA-256 verificado">SHA-256: 78b352e8568a7c56dd6de2ec17e1102750f4cbca017f3f14d3591f190e4cad5e</span></td>
-                  <td>100% de continuidad temporal (0 huecos, 168 horas completas)</td>
-                </tr>
-                <tr>
-                  <td><strong>Calidad de Datos</strong></td>
-                  <td>0 filas descartadas · 0 IDs duplicados</td>
-                  <td>Rango: [141,955 min, 165,207 max] eventos por hora</td>
-                </tr>
-                <tr>
-                  <td><strong>Modelos Derivados</strong></td>
-                  <td>Cadena de Markov (16 estados) &amp; Grafo PageRank (36.2k nodos)</td>
-                  <td>SARIMA(1,1,1)(1,1,1)<sub>24</sub> con Holdout de 24 horas</td>
-                </tr>
-              </tbody>
-            </table>
-          </div>
-
-          <!-- Pipeline flow visual -->
-          <div style="background: rgba(13, 22, 36, 0.7); border: 1px solid var(--border); border-radius: 10px; padding: 14px 18px;">
-            <div style="font-size: 11px; text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted); margin-bottom: 10px; font-weight: 700;">
-              Arquitectura del Pipeline de Procesamiento
+          <div class="fact-list">
+            <div class="fact">
+              <div class="fact-label">Micro · ventana</div>
+              <div class="fact-value mono">2026-03-10 · 12:00 UTC</div>
             </div>
-            <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px; font-size: 11.5px;">
-              <div style="background: rgba(22, 36, 56, 0.6); padding: 10px 12px; border-radius: 8px; border-left: 3px solid #58a6ff;">
-                <strong style="color: #58a6ff;">1. Ingestión Cruda</strong><br>
-                <span style="color: var(--muted); font-size: 11px;">Descarga y lectura en streaming desde el storage público de GH Archive.</span>
-              </div>
-              <div style="background: rgba(22, 36, 56, 0.6); padding: 10px 12px; border-radius: 8px; border-left: 3px solid #3fb950;">
-                <strong style="color: #3fb950;">2. Parseo &amp; Integridad</strong><br>
-                <span style="color: var(--muted); font-size: 11px;">Validación SHA-256, parseo JSON, saneamiento de esquemas y verificación de cero pérdidas.</span>
-              </div>
-              <div style="background: rgba(22, 36, 56, 0.6); padding: 10px 12px; border-radius: 8px; border-left: 3px solid #bc8cff;">
-                <strong style="color: #bc8cff;">3. Modelado Estocástico</strong><br>
-                <span style="color: var(--muted); font-size: 11px;">Estimación MLE de matriz de transición, PageRank con &alpha;=0.85 y ajuste SARIMAX con Box-Jenkins.</span>
-              </div>
-              <div style="background: rgba(22, 36, 56, 0.6); padding: 10px 12px; border-radius: 8px; border-left: 3px solid #f0883e;">
-                <strong style="color: #f0883e;">4. Entrega en Cliente</strong><br>
-                <span style="color: var(--muted); font-size: 11px;">Exportación a estructuras JSON estáticas para renderizado interactivo sin servidor Python en vivo.</span>
-              </div>
+            <div class="fact">
+              <div class="fact-label">Micro · unidad</div>
+              <div class="fact-value">Evento público individual</div>
+            </div>
+            <div class="fact">
+              <div class="fact-label">Macro · ventana</div>
+              <div class="fact-value mono">168 horas continuas</div>
+            </div>
+            <div class="fact">
+              <div class="fact-label">Macro · unidad</div>
+              <div class="fact-value">Conteo horario global</div>
+            </div>
+            <div class="fact">
+              <div class="fact-label">Validación</div>
+              <div class="fact-value" id="ov-validation-value">—</div>
             </div>
           </div>
+          <p class="chart-note">La exploración, Markov y PageRank se desarrollan en el Capítulo 3. El pronóstico y su validación están en el Capítulo 6.</p>
         </div>
       </article>
 
-      <!-- GRÁFICO PRINCIPAL: EL PUENTE DE LAS DOS ESCALAS -->
-      <article class="card">
-        <div class="card-header">
-          <div>
-            <div class="card-title">El Puente de las Dos Escalas: 168 Horas y la Ventana Micro</div>
-            <div class="card-subtitle">Serie cronológica completa (25.89M eventos) conectando la hora de transición y la ventana de prueba Holdout.</div>
-          </div>
-          <span class="badge green">Macro + Micro</span>
-        </div>
-        <div class="card-body">
-          <div id="ov-bridge-chart" class="chart" style="height: 380px;"></div>
-          <p class="chart-note">El gráfico conecta la dimensión micro (la hora 12 del 10 de marzo, destacada en verde) dentro del ciclo completo de 7 días (168 horas), culminando en la ventana Holdout de 24 horas (sombreada en morado) donde se evalúa el pronóstico fuera de muestra.</p>
-        </div>
-      </article>
+      <div class="reading-note blue"><strong>Dos preguntas, una fuente.</strong> La hora micro permite estimar transiciones y centralidad; la serie macro permite separar tendencia, estacionalidad diaria y ruido. Los hallazgos siguientes resumen esa conexión antes de entrar en cada capítulo.</div>
 
-      <!-- MINI-DASHBOARD DE DOS GRÁFICOS EN PARALELO -->
-      <div class="grid-2">
-        <article class="card">
-          <div class="card-header">
-            <div>
-              <div class="card-title">Volumen Diario Macro · 7 Días</div>
-              <div class="card-subtitle">Distribución homogénea (~3.7M eventos/día) con la jornada de Holdout destacada.</div>
-            </div>
-            <span class="badge blue">Semana Completa</span>
-          </div>
-          <div class="card-body">
-            <div id="ov-daily-volume" class="chart" style="height: 290px;"></div>
-            <p class="chart-note">Total acumulado: 25,893,575 eventos. El día 7 (16 de marzo) constituye el conjunto de prueba Holdout sin contaminar el entrenamiento.</p>
-          </div>
-        </article>
-
-        <article class="card">
-          <div class="card-header">
-            <div>
-              <div class="card-title">Composición de la Actividad Micro · 161,817 Eventos</div>
-              <div class="card-subtitle">Desglose por tipo de evento y tipología de actor (Personal vs Organización).</div>
-            </div>
-            <span class="badge purple">Composición</span>
-          </div>
-          <div class="card-body">
-            <div id="ov-composition-donut" class="chart" style="height: 290px;"></div>
-            <p class="chart-note">El 80.28% de los eventos son PushEvent. El 82.78% de la actividad es originada por cuentas personales y el 17.22% por organizaciones.</p>
-          </div>
-        </article>
-      </div>
-
-      <!-- MAPEO A LOS MODELOS ESTOCÁSTICOS CON NAVEGACIÓN DIRECTA -->
       <div class="section-head">
         <div>
-          <h2>Exploración de Modelos Estocásticos</h2>
-          <p>Tres aproximaciones matemáticas complementarias para comprender el comportamiento de los desarrolladores.</p>
+          <h2>Hallazgos que conectan las dos escalas</h2>
+          <p>Tres lecturas rápidas para entrar al detalle de cada capítulo.</p>
         </div>
       </div>
+      <div id="ov-findings" class="grid-3"></div>
 
-      <div class="grid-3" id="ov-model-cards">
-        <article class="card" style="display:flex; flex-direction:column; justify-content:space-between;">
-          <div class="card-body">
-            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
-              <span class="badge green">Microescala · Proceso Estocástico</span>
-              <span class="mono" style="font-size:11px; color:#7ee787;">161,816 trans.</span>
-            </div>
-            <h3 style="font-size:16px; margin:0 0 8px; letter-spacing:-.02em;">Cadena de Markov Discreta</h3>
-            <p style="color:var(--text-soft); font-size:12.5px; line-height:1.5; margin-bottom:14px;">
-              Modela la secuencia temporal de acciones como un proceso sin memoria de primer orden. Revela una inercia colosal: <strong>P(Push &rarr; Push) = 84.52%</strong> y una distribución estacionaria donde el Push absorbe el <strong>80.28%</strong> del tiempo límite.
-            </p>
-            <div class="mono" style="background:rgba(16,26,42,0.8); border:1px solid var(--border); border-radius:6px; padding:6px 10px; font-size:11px; color:#79c0ff; margin-bottom:16px;">
-              &pi;(Push) = 0.8028 · 16 Estados
-            </div>
-          </div>
-          <div style="padding:0 16px 16px;">
-            <button class="btn" data-tab="markov" style="width:100%; justify-content:center; gap:8px;">
-              <span>Explorar Cadena de Markov</span>
-              <span>&rarr;</span>
-            </button>
-          </div>
-        </article>
-
-        <article class="card" style="display:flex; flex-direction:column; justify-content:space-between;">
-          <div class="card-body">
-            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
-              <span class="badge purple">Microescala · Teoría de Grafos</span>
-              <span class="mono" style="font-size:11px; color:#d2a8ff;">36,281 repos</span>
-            </div>
-            <h3 style="font-size:16px; margin:0 0 8px; letter-spacing:-.02em;">Grafo Dirigido y PageRank</h3>
-            <p style="color:var(--text-soft); font-size:12.5px; line-height:1.5; margin-bottom:14px;">
-              Construye una red dirigida a partir de repositorios consecutivamente modificados. Con factor de amortiguamiento <strong>&alpha; = 0.85</strong>, detecta nodos de alto tránsito, automatización CI/CD y actividad de bots, más allá de la simple popularidad estática.
-            </p>
-            <div class="mono" style="background:rgba(16,26,42,0.8); border:1px solid var(--border); border-radius:6px; padding:6px 10px; font-size:11px; color:#79c0ff; margin-bottom:16px;">
-              41,902 aristas · Top 50 Interactivo
-            </div>
-          </div>
-          <div style="padding:0 16px 16px;">
-            <button class="btn" data-tab="pagerank" style="width:100%; justify-content:center; gap:8px;">
-              <span>Explorar Grafo &amp; PageRank</span>
-              <span>&rarr;</span>
-            </button>
-          </div>
-        </article>
-
-        <article class="card" style="display:flex; flex-direction:column; justify-content:space-between;">
-          <div class="card-body">
-            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
-              <span class="badge blue">Macroescala · Series Temporales</span>
-              <span class="mono" style="font-size:11px; color:#79c0ff;">168 Horas</span>
-            </div>
-            <h3 style="font-size:16px; margin:0 0 8px; letter-spacing:-.02em;">Modelo SARIMA Estacional</h3>
-            <p style="color:var(--text-soft); font-size:12.5px; line-height:1.5; margin-bottom:14px;">
-              Ajusta una formulación <strong>SARIMA(1,1,1)(1,1,1)<sub>24</sub></strong> para capturar el ciclo circadiano diurno de 24 horas. Sus residuos superan el test de Ljung-Box (<strong>p = 0.806</strong>, ruido blanco), con un análisis crítico en el Holdout de 24h.
-            </p>
-            <div class="mono" style="background:rgba(16,26,42,0.8); border:1px solid var(--border); border-radius:6px; padding:6px 10px; font-size:11px; color:#79c0ff; margin-bottom:16px;">
-              AIC = −544.92 · Holdout 24h
-            </div>
-          </div>
-          <div style="padding:0 16px 16px;">
-            <button class="btn" data-tab="sarima" style="width:100%; justify-content:center; gap:8px;">
-              <span>Explorar SARIMA &amp; Pronóstico</span>
-              <span>&rarr;</span>
-            </button>
-          </div>
-        </article>
-      </div>
-
-      <div id="ov-validation" class="callout green" style="margin-top: 24px;"></div>
+      <div id="ov-validation" class="callout green" style="margin-top: 18px;"></div>
     </section>
 
-    <!-- ============================ CAP 3 EXPLORACION ============================ -->
-    <section id="tab-exploracion" class="tab-panel" aria-labelledby="ex-title">
+    <!-- ============================ MARKOV ============================ -->
+    <section id="tab-markov" class="tab-panel" aria-labelledby="mk-title">
       <div class="section-head">
         <div>
           <div class="eyebrow">Capítulo 3 — Escala micro</div>
@@ -304,7 +187,11 @@
             </div>
             <span class="badge blue">16 estados</span>
           </div>
-          <div class="card-body tight"><div id="ov-types" class="chart"></div></div>
+          <div class="card-body tight">
+            <div class="chart-scroll" role="region" aria-label="Frecuencia por tipo de evento" tabindex="0">
+              <div id="ov-types" class="chart"></div>
+            </div>
+          </div>
         </article>
       </div>
 
@@ -335,10 +222,7 @@
           </div>
         </article>
       </div>
-    </section>
 
-    <!-- ============================ MARKOV ============================ -->
-    <section id="tab-markov" class="tab-panel" aria-labelledby="mk-title">
       <div class="section-head">
         <div>
           <div class="eyebrow">Capítulo 3 · Escala micro</div>
@@ -354,8 +238,8 @@
       <div id="mk-kpis" class="kpi-grid"></div>
       <p class="chart-note">Cada fila de la matriz es un estado de origen y cada columna un estado de destino. La diagonal mide persistencia; fuera de ella aparecen los cambios de tipo de evento.</p>
 
-      <div class="grid-main">
-        <article class="card">
+      <div class="grid-main markov-layout">
+        <article class="card markov-matrix">
           <div class="card-header">
             <div>
               <div class="card-title">Matriz de transición P</div>
@@ -364,12 +248,14 @@
             <span class="badge green">Empírica</span>
           </div>
           <div class="card-body tight">
-            <div id="mk-heatmap" class="chart heatmap"></div>
+            <div class="chart-scroll" role="region" aria-label="Matriz de transición" tabindex="0">
+              <div id="mk-heatmap" class="chart heatmap"></div>
+            </div>
             <p class="chart-note">Las filas con una celda dominante son transiciones muy predecibles; las filas repartidas muestran estados que se disuelven en varios destinos. La escala de color es logarítmica para que los valores pequeños sigan siendo visibles.</p>
           </div>
         </article>
 
-        <article class="card">
+        <article class="card markov-distribution">
           <div class="card-header">
             <div>
               <div class="card-title">Distribución estacionaria π</div>
@@ -378,12 +264,19 @@
             <span class="badge purple">Largo plazo</span>
           </div>
           <div class="card-body tight">
-            <div id="mk-pi-chart" class="chart tall"></div>
+            <div class="chart-scroll" role="region" aria-label="Distribución estacionaria" tabindex="0">
+              <div id="mk-pi-chart" class="chart tall"></div>
+            </div>
+          </div>
+        </article>
+
+        <aside class="card markov-states" aria-label="Detalle por estado de Markov">
+          <div class="card-body tight">
             <div id="mk-detail" class="detail-panel"></div>
             <div id="mk-state-list" class="chips"></div>
             <p class="chart-note">La distribución estacionaria no describe la hora observada, sino el equilibrio de largo plazo de la cadena. Si el proceso se repitiera indefinidamente, estas serían las proporciones esperadas de cada estado.</p>
           </div>
-        </article>
+        </aside>
       </div>
 
       <div class="reading-note"><strong>Del mapa a los pares concretos.</strong> La tabla siguiente ordena las transiciones con mayor probabilidad condicional. Las propiedades de la cadena indican si ese equilibrio es único y si la matriz se comporta como una cadena regular.</div>
@@ -422,24 +315,6 @@
         </article>
       </div>
 
-      <div class="reading-note blue"><strong>Cierre visual del capítulo.</strong> Las dos figuras siguientes son la versión estática de lo que acabas de explorar: la matriz completa y el vector estacionario que resume el largo plazo.</div>
-
-      <div class="section-head">
-        <div>
-          <h2>Evidencia visual · Markov</h2>
-          <p>Las figuras originales del capítulo, generadas con Matplotlib y listas para el informe.</p>
-        </div>
-      </div>
-      <div class="evidence-grid">
-        <figure class="evidence-card">
-          <img src="resultados_capitulo3/figuras/04_matriz_transicion.png" alt="Mapa de calor de la matriz de transición P">
-          <figcaption class="caption">Matriz de transición P<span>Mapa de calor 16 × 16</span></figcaption>
-        </figure>
-        <figure class="evidence-card">
-          <img src="resultados_capitulo3/figuras/05_distribucion_estacionaria.png" alt="Gráfico de distribución estacionaria pi">
-          <figcaption class="caption">Distribución estacionaria π<span>Probabilidad de largo plazo por estado</span></figcaption>
-        </figure>
-      </div>
     </section>
 
     <!-- ============================ PAGERANK ============================ -->
@@ -595,142 +470,27 @@
       <div class="section-head">
         <div>
           <div class="eyebrow">Capítulo 6 · Escala macro</div>
-          <h2 id="sa-title">Serie horaria y modelado predictivo SARIMA</h2>
-          <p>168 horas continuas de actividad global de desarrolladores en GitHub, partición temporal estricta y modelado Box–Jenkins SARIMA(1,1,1)(0,1,1)<sub>24</sub>.</p>
+          <h2 id="sa-title">Serie horaria y pronóstico SARIMA</h2>
+          <p>168 horas continuas de actividad global de GitHub y un modelo SARIMA(1,1,1)(0,1,1)<sub>24</sub> con deriva para pronosticar las últimas 24 horas.</p>
         </div>
         <div class="head-badges">
           <span class="badge blue">Box–Jenkins</span>
-          <span class="badge purple">s = 24 h</span>
-          <span class="badge green">Holdout 24 h</span>
+          <span class="badge green">24 h out-of-sample</span>
         </div>
       </div>
 
       <div id="sa-kpis" class="kpi-grid"></div>
 
-      <!-- BLOQUE 1: CÉDULA TÉCNICA MACRO & EL CICLO CIRCADIANO DE 24 HORAS -->
-      <div class="grid-2" style="margin-top: 18px;">
-        <article class="card">
-          <div class="card-header">
-            <div>
-              <div class="card-title">Cédula Técnica de la Serie Temporal</div>
-              <div class="card-subtitle">Estructura del dataset, partición temporal y estabilización matemática.</div>
-            </div>
-            <span class="badge blue">Protocolo Macro</span>
-          </div>
-          <div class="card-body">
-            <div class="fact-list">
-              <div class="fact">
-                <div class="fact-label">Muestra Macro</div>
-                <div class="fact-value mono">168 horas (7 días continuos · 10 al 16 mar 2026)</div>
-              </div>
-              <div class="fact">
-                <div class="fact-label">Volumen total</div>
-                <div class="fact-value mono"><strong style="color:#79c0ff;">25,893,575 eventos</strong> (168 archivos .json.gz)</div>
-              </div>
-              <div class="fact">
-                <div class="fact-label">Frecuencia &amp; Ritmo</div>
-                <div class="fact-value mono">Horaria regular (media: 154,128 ev/h · min: 141.9k, max: 165.2k)</div>
-              </div>
-              <div class="fact">
-                <div class="fact-label">Partición Train / Test</div>
-                <div class="fact-value mono"><span class="badge green">Train: 144 h</span> (días 1–6) vs <span class="badge purple">Holdout: 24 h</span> (día 7)</div>
-              </div>
-              <div class="fact">
-                <div class="fact-label">Fuerza Estacional F<sub>s</sub></div>
-                <div class="fact-value mono"><strong>F<sub>s</sub> = 0.7036</strong> (umbral crítico: 0.6400 · requiere D=1)</div>
-              </div>
-              <div class="fact">
-                <div class="fact-label">Transformación previa</div>
-                <div class="fact-value mono">Logaritmo natural ln(yₜ) + corrección exp(μ̂ + σ̂²/2)</div>
-              </div>
-            </div>
-            <div class="callout blue" style="margin-top: 14px;">
-              <strong>Partición Temporal Pura:</strong> El modelo se estimó exclusivamente sobre las primeras 144 horas. Las 24 horas del 16 de marzo permanecieron completamente aisladas como <em>Holdout</em> fuera de muestra para evaluar la capacidad predictiva genuina sin fuga de información.
-            </div>
-          </div>
-        </article>
+      <div class="reading-note blue"><strong>Alcance de esta página.</strong> Primero se revisa la serie horaria y el pronóstico interactivo a 24 horas; después se auditan los residuos y la estructura matemática del modelo final.</div>
 
-        <article class="card">
-          <div class="card-header">
-            <div>
-              <div class="card-title">Anatomía del Ciclo Circadiano (24 Horas)</div>
-              <div class="card-subtitle">El latido diario de GitHub: media horaria y banda de dispersión semanal.</div>
-            </div>
-            <span class="badge green">Ritmo Diario s = 24</span>
-          </div>
-          <div class="card-body tight">
-            <div id="sa-circadian-chart" class="chart" style="min-height: 275px;"></div>
-            <p class="chart-note">Valle nocturno a las 03:00–04:00 UTC (América duerme). Pico diurno a las 14:00–16:00 UTC por superposición laboral entre Europa y América.</p>
-          </div>
-        </article>
-      </div>
-
-      <!-- BLOQUE 2: ARQUITECTURA MATEMÁTICA DEL MODELO SARIMA -->
-      <article class="card" style="margin-top: 20px;">
+      <!-- Pronóstico principal interactivo con controles -->
+      <article class="card">
         <div class="card-header">
           <div>
-            <div class="card-title">Arquitectura Matemática del Modelo Óptimo</div>
-            <div class="card-subtitle">Formulación canónica SARIMA(1,1,1)(0,1,1)<sub>24</sub> con tendencia constante (AIC mínimo: −544.92).</div>
+            <div class="card-title">Pronóstico interactivo a 24 horas</div>
+            <div class="card-subtitle">Serie observada, pronóstico SARIMA, banda de confianza al 95 %, ARIMA no estacional y naive estacional.</div>
           </div>
-          <span class="badge purple">Ecuación Desglosada</span>
-        </div>
-        <div class="card-body">
-          <div style="background: rgba(13, 22, 36, 0.85); border: 1px solid var(--border); border-radius: 10px; padding: 16px 20px; margin-bottom: 16px; text-align: center;">
-            <div class="mono" style="font-size: 14px; color: #eef4ff; letter-spacing: 0.02em; overflow-x: auto;">
-              <span style="color:#79c0ff;">(1 − &phi;₁B)</span><span style="color:#3fb950;">(1 − B)</span><span style="color:#bc8cff;">(1 − B²⁴)</span> ln(yₜ) = <span style="color:#f0883e;">c</span> + <span style="color:#58a6ff;">(1 + &theta;₁B)</span><span style="color:#d2a8ff;">(1 + &Theta;₂₄B²⁴)</span> &epsilon;ₜ
-            </div>
-          </div>
-
-          <div class="fact-list" style="margin-bottom: 16px;">
-            <div class="fact"><div class="fact-label">Criterios AIC / BIC</div><div class="fact-value mono" id="sa-aic-bic">—</div></div>
-            <div class="fact"><div class="fact-label">Observaciones Train (nobs)</div><div class="fact-value mono" id="sa-nobs">—</div></div>
-            <div class="fact"><div class="fact-label">Varianza de innovación (σ̂²)</div><div class="fact-value mono">0.000394 (escala log)</div></div>
-          </div>
-
-          <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 12px; margin-bottom: 18px;">
-            <div style="background: rgba(22, 36, 56, 0.5); padding: 10px 12px; border-radius: 8px; border-left: 3px solid #3fb950;">
-              <strong style="color: #3fb950;">(1 − B) Diferenciación Regular</strong><br>
-              <span style="color: var(--muted); font-size: 11px;">Orden d = 1. Elimina la tendencia horaria y estabiliza la media local.</span>
-            </div>
-            <div style="background: rgba(22, 36, 56, 0.5); padding: 10px 12px; border-radius: 8px; border-left: 3px solid #bc8cff;">
-              <strong style="color: #bc8cff;">(1 − B²⁴) Diferenciación Estacional</strong><br>
-              <span style="color: var(--muted); font-size: 11px;">Orden D = 1 con s = 24. Remueve la oscilación diurna comparando con ayer.</span>
-            </div>
-            <div style="background: rgba(22, 36, 56, 0.5); padding: 10px 12px; border-left: 3px solid #79c0ff; border-radius: 8px;">
-              <strong style="color: #79c0ff;">&phi;₁ = 0.281 Autorregresivo</strong><br>
-              <span style="color: var(--muted); font-size: 11px;">p = 0.0099 (significativo). Inercia inmediata de la hora precedente.</span>
-            </div>
-            <div style="background: rgba(22, 36, 56, 0.5); padding: 10px 12px; border-radius: 8px; border-left: 3px solid #58a6ff;">
-              <strong style="color: #58a6ff;">&theta;₁ = −0.978 Medias Móviles</strong><br>
-              <span style="color: var(--muted); font-size: 11px;">p &lt; 10⁻²⁴ (altamente sig.). Absorbe shocks aleatorios inmediatos.</span>
-            </div>
-            <div style="background: rgba(22, 36, 56, 0.5); padding: 10px 12px; border-radius: 8px; border-left: 3px solid #d2a8ff;">
-              <strong style="color: #d2a8ff;">&Theta;₂₄ = −0.944 SMA Estacional</strong><br>
-              <span style="color: var(--muted); font-size: 11px;">Amortigua perturbaciones cíclicas del día anterior a la misma hora.</span>
-            </div>
-            <div style="background: rgba(22, 36, 56, 0.5); padding: 10px 12px; border-radius: 8px; border-left: 3px solid #f0883e;">
-              <strong style="color: #f0883e;">c = 0.000249 Deriva (Drift)</strong><br>
-              <span style="color: var(--muted); font-size: 11px;">p = 0.00076 (significativo). Tasa constante de crecimiento temporal.</span>
-            </div>
-          </div>
-
-          <div class="table-wrap">
-            <table class="data-table">
-              <thead><tr><th>Parámetro</th><th class="num">Coeficiente</th><th class="num">Error Estándar</th><th class="num">p-valor</th><th>Significancia</th></tr></thead>
-              <tbody id="sa-params-body"></tbody>
-            </table>
-          </div>
-        </div>
-      </article>
-
-      <!-- BLOQUE 3: CENTRO DE COMANDO DE PRONÓSTICO & AUDITORÍA HORARIA -->
-      <article class="card" style="margin-top: 20px;">
-        <div class="card-header">
-          <div>
-            <div class="card-title">Centro de Comando de Pronóstico &amp; Auditoría Fuera de Muestra</div>
-            <div class="card-subtitle">Serie completa (168 h), pronóstico dinámico SARIMA vs Naive/ARIMA y auditoría horaria en Holdout.</div>
-          </div>
-          <span class="badge green">Holdout 24h</span>
+          <span class="badge purple">Plotly interactivo</span>
         </div>
         <div class="card-body tight">
           <div class="toolbar" style="margin-bottom: 12px; flex-wrap: wrap; gap: 8px;">
@@ -755,40 +515,28 @@
             </div>
             <div class="tool-group" style="margin-left: auto;">
               <span id="sa-anim-status" class="badge green">Estático (Completo)</span>
-              <span id="sa-anim-clock" class="mono" style="font-size:12px;color:#79c0ff;">168 / 168 h (Semana completa)</span>
+              <span id="sa-anim-clock" class="mono" style="color:#79c0ff;">168 / 168 h (Semana completa)</span>
             </div>
           </div>
-
           <div id="sa-forecast" class="chart tall" style="min-height: 500px;"></div>
-
-          <!-- Barra de navegación rápida de horas del Holdout -->
-          <div style="background: rgba(16, 26, 42, 0.7); border: 1px solid var(--border); border-radius: 8px; padding: 10px 14px; margin: 12px 0;">
-            <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
-              <span style="font-size:11px; font-weight:700; color:var(--text-soft); text-transform:uppercase; letter-spacing:0.05em;">
-                Auditoría Forense por Hora (Holdout 16 de Marzo):
-              </span>
-              <div id="sa-hour-chips" style="display:flex; gap:4px; flex-wrap:wrap;"></div>
-            </div>
-          </div>
-
-          <div id="sa-detail" class="detail-panel"></div>
-          <p class="chart-note">Selecciona cualquiera de las 24 horas del Holdout o haz clic directamente sobre la curva para desplegar la verificación puntual: valor observado, predicción SARIMA, error residual, pertenencia al IC 95% y contraste con Naive y ARIMA.</p>
+          <div id="sa-detail" class="detail-panel" style="margin-top: 14px;"></div>
+          <p class="chart-note">Haz clic en cualquier punto de la curva para auditar la hora exacta (valor observado, pronóstico y verificación dentro del IC 95%). Usa los controles de reproducción para observar la serie construyéndose hora a hora y la revelación del pronóstico al llegar al 16 de marzo.</p>
         </div>
       </article>
 
-      <!-- BLOQUE 4: DIAGNÓSTICO DE RESIDUOS & SEMÁFORO DE SUPUESTOS -->
+      <!-- Diagnóstico de Residuos Interactivo (2 tarjetas) -->
       <div class="grid-main even" style="margin-top: 20px;">
         <article class="card">
           <div class="card-header">
             <div>
               <div class="card-title">Residuos del Modelo (119 Horas)</div>
-              <div class="card-subtitle">Serie de residuos estandarizados eₜ tras descartar burn-in estacional (25 h).</div>
+              <div class="card-subtitle">Serie temporal de residuos estandarizados eₜ en escala logarítmica tras descartar burn-in.</div>
             </div>
             <span class="badge blue">Residuales eₜ</span>
           </div>
           <div class="card-body tight">
             <div id="sa-residuals" class="chart" style="min-height: 290px;"></div>
-            <p class="chart-note">Residuos centrados en cero con oscilación homogénea tras doble diferenciación.</p>
+            <p class="chart-note">Residuos centrados en cero tras la diferenciación regular (d=1) y estacional (D=1). Valores dentro de bandas estables confirman la homogeneidad de la varianza logarítmica.</p>
           </div>
         </article>
 
@@ -796,69 +544,58 @@
           <div class="card-header">
             <div>
               <div class="card-title">Autocorrelación Residual (Correlograma ACF)</div>
-              <div class="card-subtitle">Retardos 1 a 36 contra las bandas críticas de Bartlett ±1.96/√n.</div>
+              <div class="card-subtitle">Retardos 1 a 36 evaluados contra la banda de ruido blanco ±1.96/√n.</div>
             </div>
             <span class="badge green">Ruido Blanco</span>
           </div>
           <div class="card-body tight">
             <div id="sa-acf" class="chart" style="min-height: 290px;"></div>
-            <p class="chart-note">Todas las autocorrelaciones caen dentro del intervalo nulo (±0.1797). No queda estructura temporal remanente.</p>
+            <p class="chart-note">Todas las barras permanecen dentro de las bandas rojas (±0.1797), lo que concuerda con la prueba de Ljung-Box (p = 0.806 > 0.05) y valida la ausencia de autocorrelación serial remanente.</p>
           </div>
         </article>
       </div>
 
-      <!-- SEMÁFORO CUÁDRUPLE DE DIAGNÓSTICO FORMAL -->
-      <article class="card" style="margin-top: 20px;">
-        <div class="card-header">
-          <div>
-            <div class="card-title">Tablero de Validación Formal de Supuestos</div>
-            <div class="card-subtitle">Contrastes estadísticos de ruido blanco, varianza, cobertura y distribución de errores.</div>
-          </div>
-          <span class="badge orange">Semáforo de Validación</span>
-        </div>
-        <div class="card-body">
-          <div id="sa-diagnostics" class="diag-grid"></div>
-          <div id="sa-diagnostic-note" class="callout" style="margin-top: 14px;"></div>
-        </div>
-      </article>
-
-      <!-- BLOQUE 5: EL VEREDICTO CIENTÍFICO: DILEMA EPISTEMOLÓGICO SARIMA VS NAIVE -->
-      <article class="card" style="margin-top: 20px; border-left: 4px solid #bc8cff;">
-        <div class="card-header">
-          <div>
-            <div class="card-title">El Veredicto Científico: Dilema Epistemológico SARIMA vs Naive Estacional</div>
-            <div class="card-subtitle">¿Por qué el modelo estadísticamente óptimo es desafiado por la inercia empírica de GitHub?</div>
-          </div>
-          <span class="badge purple">Discusión Académica</span>
-        </div>
-        <div class="card-body">
-          <div class="grid-2" style="margin-bottom: 14px;">
-            <div style="background: rgba(188, 140, 255, 0.08); border: 1px solid rgba(188, 140, 255, 0.25); border-radius: 8px; padding: 14px 16px;">
-              <h4 style="color: #bc8cff; margin: 0 0 8px; font-size: 14px;">SARIMA(1,1,1)(0,1,1)<sub>24</sub> · Parsimonia Probabilística</h4>
-              <ul style="color: var(--text-soft); font-size: 12px; margin: 0; padding-left: 18px; line-height: 1.6;">
-                <li><strong>AIC = −544.92</strong>: El menor criterio de información entre 15 modelos candidatos.</li>
-                <li><strong>Ljung-Box p = 0.806</strong>: Residuos ruido blanco puro, captura toda la correlación serial.</li>
-                <li><strong>Incertidumbre cuantificada</strong>: Provee intervalos de confianza formales al 95%.</li>
-                <li><strong>Métricas Holdout</strong>: MAE = 4,847 ev/h · MAPE = 3.14% · RMSE = 5,627 · MASE = 1.383.</li>
-              </ul>
+      <!-- Tarjeta de Modelo Final y Diagnóstico -->
+      <div class="grid-main even" style="margin-top: 20px;">
+        <article class="card">
+          <div class="card-header">
+            <div>
+              <div class="card-title">Modelo final</div>
+              <div class="card-subtitle">SARIMA(1,1,1)(0,1,1)<sub>24</sub> con tendencia constante.</div>
             </div>
-
-            <div style="background: rgba(88, 166, 255, 0.08); border: 1px solid rgba(88, 166, 255, 0.25); border-radius: 8px; padding: 14px 16px;">
-              <h4 style="color: #58a6ff; margin: 0 0 8px; font-size: 14px;">Naive Estacional (yₜ₋₂₄) · Inercia Empírica de GitHub</h4>
-              <ul style="color: var(--text-soft); font-size: 12px; margin: 0; padding-left: 18px; line-height: 1.6;">
-                <li><strong>Sin parámetros</strong>: Pronostica exactamente la misma actividad del día anterior.</li>
-                <li><strong>Sin modelado probabilístico</strong>: Carece de intervalos de predicción y estructura de varianza.</li>
-                <li><strong>Extrema rigidez humana</strong>: El ciclo circadiano mundial es tan constante que repetir ayer tiene un error mínimo.</li>
-                <li><strong>Métricas Holdout</strong>: MAE = 3,506 ev/h · MAPE = 2.27% · RMSE = 4,070 · MASE = 1.000.</li>
-              </ul>
+            <span class="badge green">AIC mínimo</span>
+          </div>
+          <div class="card-body">
+            <div class="fact-list">
+              <div class="fact"><div class="fact-label">Ecuación</div><div class="fact-value mono">(1 − φ₁B)(1 − B)(1 − B²⁴) yₜ = c + (1 + θ₁B)(1 + Θ₂₄B²⁴) εₜ</div></div>
+              <div class="fact"><div class="fact-label">AIC / BIC</div><div class="fact-value mono" id="sa-aic-bic">—</div></div>
+              <div class="fact"><div class="fact-label">Observaciones de entrenamiento</div><div class="fact-value mono" id="sa-nobs">—</div></div>
+            </div>
+            <div class="table-wrap" style="margin-top: 14px; max-height: 280px;">
+              <table class="data-table">
+                <thead><tr><th>Parámetro</th><th class="num">Coeficiente</th><th class="num">Error est.</th><th class="num">p-valor</th></tr></thead>
+                <tbody id="sa-params-body"></tbody>
+              </table>
             </div>
           </div>
+        </article>
 
-          <div class="callout blue" style="margin: 0;">
-            <strong>Conclusión para la Defensa del Proyecto:</strong> En series de tiempo de alta frecuencia humana (como GitHub), la rutina diurna es tan implacable que el <em>Naive estacional</em> representa un benchmark extraordinariamente difícil de batir. Sin embargo, SARIMA es el único que proporciona una estructura generativa matemática válida, modela la covarianza estocástica y permite acotar el riesgo operacional mediante bandas de confianza probabilísticas.
+        <article class="card">
+          <div class="card-header">
+            <div>
+              <div class="card-title">Diagnóstico del modelo</div>
+              <div class="card-subtitle">Contraste de ruido blanco, normalidad, heterocedasticidad y cobertura de intervalos.</div>
+            </div>
+            <span class="badge orange">Validación</span>
           </div>
-        </div>
-      </article>
+          <div class="card-body">
+            <div id="sa-diagnostics" class="diag-grid"></div>
+            <div id="sa-diagnostic-note" class="callout" style="margin-top: 14px;"></div>
+          </div>
+        </article>
+      </div>
+
+      <div class="reading-note"><strong>El diagnóstico manda.</strong> El modelo final se elige por AIC, pero la validación pesa igual: residuos sin autocorrelación, normalidad aproximada y cobertura razonable de los intervalos. Un AIC bajo con residuos estructurados no sería un buen modelo.</div>
     </section>
 
     <!-- ============================ SARIMA VALIDACION ============================ -->
@@ -913,7 +650,9 @@
             <span class="badge green">AIC vs Parsimonia</span>
           </div>
           <div class="card-body tight">
-            <div id="sa-val-models-chart" class="chart" style="min-height: 380px;"></div>
+            <div class="chart-scroll" role="region" aria-label="Comparación de modelos por AIC" tabindex="0">
+              <div id="sa-val-models-chart" class="chart" style="min-height: 380px;"></div>
+            </div>
             <p class="chart-note">Barras verdes: pasaron los contrastes de Ljung-Box sin sobrediferenciación. Barra violeta: modelo óptimo seleccionado SARIMA(1,1,1)(0,1,1)₂₄ trend=c (menor AIC: -544.92).</p>
           </div>
         </article>
